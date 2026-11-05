@@ -1,0 +1,6 @@
+# Paksa LF agar Makefile dan CSV konsisten antara Windows dan Linux/WSL
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary
+*.jpg binary
