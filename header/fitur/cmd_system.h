@@ -1,11 +1,15 @@
-// fitur/cmd_system.h - Perintah sistem
-// Fitur  : F01, F10
-// PIC    : TBD (WP1)
-// Branch : feat/app-shell
-
-// Inisialisasi awal, HELP, NEW, QUIT (konfirmasi bila ada perubahan belum disimpan).
-
 #ifndef FITUR_CMD_SYSTEM_H
 #define FITUR_CMD_SYSTEM_H
+
+#include <stdbool.h>
+
+#include "fitur/command.h"
+
+// F01: false kalau stdin habis sebelum jurnal berhasil dimuat
+bool cmdSystemInit(Journal *journal);
+
+CommandResult cmdHelp(Journal *journal);
+CommandResult cmdNew(Journal *journal);
+CommandResult cmdQuit(Journal *journal);
 
 #endif
