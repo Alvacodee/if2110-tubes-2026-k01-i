@@ -1,12 +1,14 @@
-// io/storage.h - Load/Save enam file konfigurasi
-// Fitur  : F01, F09, B06
-// PIC    : TBD (WP6)
-// Branch : feat/storage
-
-// Load ke Journal BARU (validasi referensi, siklus, posisi, counter) lalu swap hanya jika sukses.
-// Save menulis enam CSV dan membuat folder (mkdir dari sys/stat.h) bila belum ada.
-
 #ifndef IO_STORAGE_H
 #define IO_STORAGE_H
+
+#include <stdbool.h>
+
+#include "core/journal.h"
+
+#define STORAGE_ERROR_SIZE 256
+
+// Mengisi out dengan jurnal baru dari folder. Kalau gagal, out tidak perlu di-destroy
+// dan error berisi pesan untuk pengguna.
+bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE]);
 
 #endif

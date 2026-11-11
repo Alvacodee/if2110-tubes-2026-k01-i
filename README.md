@@ -57,6 +57,7 @@ Penjelasan lengkap ada di [drivers/README.md](drivers/README.md).
 │   │   ├── queue.h            # B05
 │   │   └── trie.h             # B03
 │   ├── core/                  # Logika domain, tanpa printf, mengembalikan status
+│   │   ├── status.h           # Kode status bersama
 │   │   ├── journal.h          # Agregat seluruh store + counter ID + dirty flag
 │   │   ├── page.h
 │   │   ├── block.h
@@ -113,12 +114,12 @@ utils  ←  adt  ←  core  ←  io / fitur  ←  main.c
 
 | Paket | PIC | ADT + Driver                 | Fitur Wajib   | Bonus                          |
 | ----- | --- | ---------------------------- | ------------- | ------------------------------ |
-| WP1   | TBD | Mesin Karakter, Mesin Kata, ADT Sederhana | F00, F01, F10 | B07 (TUI)          |
-| WP2   | TBD | Tree                         | F02, F03, F04 | —                              |
-| WP3   | TBD | List Berkait, Stack          | F05           | B04                            |
-| WP4   | TBD | Graph, Queue                 | F06           | B05, B02, B08 (Dashboard)      |
-| WP5   | TBD | Multilist, Trie              | F07           | B03                            |
-| WP6   | TBD | —                            | F08, F09      | B06                            |
+| WP1   | Zahran | Mesin Karakter, Mesin Kata, ADT Sederhana | F00, F01, F10 | B07 (TUI)          |
+| WP2   | Dylan | Tree                         | F02, F03, F04 | —                              |
+| WP3   | Hugo | List Berkait, Stack          | F05           | B04                            |
+| WP4   | Chatima | Graph, Queue                 | F06           | B05, B02, B08 (Dashboard)      |
+| WP5   | Fauzi | Multilist, Trie              | F07           | B03                            |
+| WP6   | Samantha | —                            | F08, F09      | B06                            |
 
 B01 (Git Best Practice) menjadi tanggung jawab bersama.
 
@@ -143,7 +144,8 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 | B04  | Undo/Redo Perubahan Blok           | Belum  |
 | B05  | Jalur Referensi Terpendek          | Belum  |
 | B06  | Data Security                      | Belum  |
-| BXX  | Kreativitas (TUI & fitur interaktif) | Belum |
+| B07  | Kreativitas (TUI)                  | Belum  |
+| B08  | Kreativitas (Fitur Interaktif)     | Belum  |
 
 ## Sample Data
 

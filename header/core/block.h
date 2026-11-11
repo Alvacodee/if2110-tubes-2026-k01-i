@@ -1,12 +1,10 @@
-// core/block.h - BlockStore
-// Fitur  : F05
-// PIC    : TBD (WP3)
-// Branch : feat/block
-
-// Blok per page_id: add di posisi, edit, move, delete, check, remove_page (cascade), iterasi per halaman.
-// Tidak melakukan printf; kembalikan status.
-
 #ifndef CORE_BLOCK_H
 #define CORE_BLOCK_H
+
+typedef struct BlockStore BlockStore;
+
+BlockStore *blockStoreCreate(void);
+void blockStoreDestroy(BlockStore *store);
+int blockStoreCount(const BlockStore *store);
 
 #endif

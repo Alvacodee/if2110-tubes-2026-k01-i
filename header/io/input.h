@@ -1,11 +1,27 @@
-// io/input.h - Helper masukan pengguna
-// Fitur  : semua perintah
-// PIC    : TBD (WP1)
-// Branch : feat/foundation
-
-// Prompt + baca via mesin kata: kata, teks berspasi, integer tervalidasi, konfirmasi Y/N.
-
 #ifndef IO_INPUT_H
 #define IO_INPUT_H
+
+#include <stdbool.h>
+
+#include "adt/id.h"
+#include "adt/mesin_kata.h"
+
+typedef enum {
+    INPUT_OK,
+    INPUT_EMPTY,
+    INPUT_TOO_LONG,
+    INPUT_INVALID,
+    INPUT_EOF
+} InputStatus;
+
+// prompt boleh NULL
+InputStatus inputReadText(const char *prompt, Word *out);
+InputStatus inputReadInt(const char *prompt, int *out);
+InputStatus inputReadId(const char *prompt, IdKind kind, int *out);
+
+// Mengulang sampai dijawab Y atau N; EOF dianggap N
+bool inputConfirm(const char *prompt);
+
+const char *inputStatusMessage(InputStatus status);
 
 #endif

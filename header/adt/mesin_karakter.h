@@ -1,13 +1,26 @@
-// adt/mesin_karakter.h - Mesin Karakter
-// Fitur  : semua input, F01, F09, B06
-// PIC    : TBD (WP1)
-// Branch : feat/foundation
-
-// Membaca karakter dari stdin MAUPUN dari FILE* (input perintah dan CSV).
-// Sediakan hook dekripsi per karakter untuk LOAD_ENCRYPTED (B06) karena file sementara dilarang.
-// Abaikan '\r' agar file CSV ber-line ending CRLF tetap terbaca.
-
 #ifndef ADT_MESIN_KARAKTER_H
 #define ADT_MESIN_KARAKTER_H
+
+#include <stdbool.h>
+#include <stdio.h>
+
+// Untuk dekripsi saat LOAD_ENCRYPTED
+typedef char (*CharDecoder)(char c, void *context);
+
+typedef struct {
+    FILE *source;
+    char current;
+    bool eof;
+    CharDecoder decoder;
+    void *decoderContext;
+} CharMachine;
+
+// Belum membaca karakter; panggil charMachineAdv sebelum memakai current
+void charMachineStart(CharMachine *machine, FILE *source);
+
+void charMachineSetDecoder(CharMachine *machine, CharDecoder decoder, void *context);
+
+// Membaca karakter berikutnya, '\r' dilewati
+void charMachineAdv(CharMachine *machine);
 
 #endif
