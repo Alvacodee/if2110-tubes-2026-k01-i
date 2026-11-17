@@ -2,8 +2,6 @@
 #define ADT_GRAPH_H
 #include <stdbool.h>
 
-// TODO drivers/graph_driver.c
-
 typedef struct GraphEdge {
     int dest;
     struct GraphEdge *next;
