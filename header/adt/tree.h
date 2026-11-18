@@ -88,8 +88,9 @@ TreeAddress getTreeAddress(const Tree t, int id);
  * @brief Mengubah `title` `page` menjadi `new_title`.
  * @param page      `Page` yang `title`-nya diubah
  * @param new_title `title` baru
+ * @return          `Status`
  */
-void setPageTitle(Page *page, char *new_title);
+Status setPageTitle(Page *page, char *new_title);
 
 // Predikat
 

@@ -43,9 +43,13 @@ void treeDestroy(Tree t) {
     treeAddressDestroy(t);
 }
 
-void setPageTitle(Page *page, char *new_title) {
+Status setPageTitle(Page *page, char *new_title) {
+    char *copy = strDuplicate(new_title);
+    if (!copy) return STATUS_NO_MEMORY;
+
     free(page->title);
-    page->title = strDuplicate(new_title);
+    page->title = copy;
+    return STATUS_OK;
 }
 
 bool isSubtree(const TreeAddress subtree, const TreeAddress p) {

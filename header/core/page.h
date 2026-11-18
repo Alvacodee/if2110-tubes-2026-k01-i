@@ -8,37 +8,98 @@
 typedef struct PageStore PageStore;
 
 // depth dihitung dari halaman awal penelusuran (0)
-typedef void (*PageVisitor)(int pageId, int depth, void *context);
+typedef void (*PageVisitor)(int id, int depth, void *context);
 
-// Dipakai modul lain, ubah lewat diskusi
-
+/**
+ * @brief Membuat `PageStore` baru dengan `id` `info` `tree` 0 dan `title` `info` `tree` "Workspace".
+ * @return `PageStore` baru dengan `id` `info` `tree` 0 dan `title` `info` `tree` "Workspace"
+ */
 PageStore *pageStoreCreate(void);
+
+/**
+ * @brief `I.S.` `store` tidak kosong.\\
+ * @brief `F.S.` `store` dan isinya kosong.
+ * @param store `PageStore` yang dihapus
+ */
 void pageStoreDestroy(PageStore *store);
-int pageStoreCount(const PageStore *store);
 
-// P0 tidak dianggap halaman
-bool pageExists(const PageStore *store, int pageId);
+/**
+ * @brief Mengembalikan `tree` `store`.
+ * @param store `PageStore` di mana `tree` berada
+ * @return      `tree` `store`
+ */
+TreeAddress pageStoreTree(const PageStore *store);
 
-// "Workspace" untuk P0, NULL kalau halaman tidak ada
-const char *pageGetTitle(const PageStore *store, int pageId);
+/**
+ * @brief Mengembalikan `true` jika `Page` dengan `id` `id` ada dan `id` tidak 0.
+ * @param store `PageStore`
+ * @param id    `id` yang dicari ada atau tidaknya
+ * @return      `true` atau `false`
+ */
+bool pageExists(const PageStore *store, int id);
 
-// -1 kalau halaman tidak ada
-int pageGetParent(const PageStore *store, int pageId);
+/**
+ * @brief Mengembalikan `title` dari `TreeAddress` dengan `id` `info` `id`.
+ * @param store `PageStore`
+ * @param id    `id` dari `info` `TreeAddress`
+ * @return      `title` dari `TreeAddress` dengan `id` `info` `id`
+ */
+const char *pageGetTitle(const PageStore *store, int id);
 
-// Untuk PAGEADD dan LOAD. Parent harus P0 atau halaman yang sudah ada, judul tidak kosong.
-Status pageAdd(PageStore *store, int pageId, int parentId, const char *title);
+/**
+ * @brief Mengembalikan `parent` dari `TreeAddress` dengan `id` `info` `id`.
+ * @param store `PageStore`
+ * @param id    `id` dari `info` `TreeAddress` yang `parent`-nya dicari
+ * @return      `parent` dari `TreeAddress` dengan `id` `info` `id`
+ */
+TreeAddress pageGetParent(const PageStore *store, int id);
 
-// Semua halaman urut ID menaik, tanpa P0. depth selalu 0.
+/**
+ * @brief Menambahkan `TreeAddress` dengan `id` `info` `id` dan `title` `info` `title` menjadi `child` `TreeAddress` dengan `id` `info` `parent_id`.
+ * @param store     `PageStore`
+ * @param id        `id` dari `info` `TreeAddress` yang ditambahkan
+ * @param parent_id `id` dari `info` `parent` `TreeAddress` yang ditambahkan
+ * @param title     `title` dari `info` `TreeAddress` yang ditambahkan
+ * @return          `Status`
+ */
+Status pageAdd(PageStore *store, int id, int parent_id, const char *title);
+
 void pageForEach(const PageStore *store, PageVisitor visitor, void *context);
 
-// pageId sendiri (P0 juga) lalu seluruh subhalamannya, anak urut ID menaik
-Status pageForEachInSubtree(const PageStore *store, int pageId, PageVisitor visitor, void *context);
+Status pageForEachInSubtree(const PageStore *store, int id, PageVisitor visitor, void *context);
 
-// Untuk WP2, boleh diubah
+/**
+ * @brief Mengganti `title` dari `TreeAddress` dengan `id` `info` `id` menjadi `title`.
+ * @param store `PageStore`
+ * @param id    `id` `info` `TreeAddress` yang `title`-nya diganti
+ * @param title `title` `info` `TreeAddress` pengganti `title` lama
+ * @return      `Status`
+ */
+Status pageSetTitle(PageStore *store, int id, const char *title);
 
-Status pageSetTitle(PageStore *store, int pageId, const char *title);
-Status pageMove(PageStore *store, int pageId, int newParentId);
-int pageSubtreeDepth(const PageStore *store, int pageId);
-Status pageDeleteSubtree(PageStore *store, int pageId);
+/**
+ * @brief Memindahkan `TreeAddress` dengan `id` `info` `id` menjadi `child` `TreeAddress` dengan `id` `info` `new_parent_id`.
+ * @param store         `PageStore`
+ * @param id            `id` `info` `TreeAddress` yang dipindahkan
+ * @param new_parent_id `id` `info` `parent` baru `TreeAddress`
+ * @return              `Status`
+ */
+Status pageMove(PageStore *store, int id, int new_parent_id);
+
+/**
+ * @brief Mengembalikan kedalaman maksimum `TreeAddress` dengan `id` `info` `id`.
+ * @param store `PageStore`
+ * @param id    `id` `info` `TreeAddress`
+ * @return      kedalaman maksimum `TreeAddress` dengan `id` `info` `id`
+ */
+int pageSubtreeDepth(const PageStore *store, int id);
+
+/**
+ * @brief Menghapus `TreeAddress` dengan `id` `info` `id` dan isinya.
+ * @param store `PageStore`
+ * @param id    `id` `info` `TreeAddress` yang dihapus
+ * @return      `Status`
+ */
+Status pageDeleteSubtree(PageStore *store, int id);
 
 #endif
