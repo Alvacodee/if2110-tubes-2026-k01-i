@@ -158,7 +158,7 @@ Status movePage(Tree t, int new_parent_id, int id) {
     }
     p->sibling = NULL;
 
-    p->parent = old_parent;
+    p->parent = parent;
     if (!parent->child) {
         parent->child = p;
     } else {
