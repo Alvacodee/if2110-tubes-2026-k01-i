@@ -66,7 +66,7 @@ int treeDepth(const TreeAddress p) {
     int max = 0;
     for (TreeAddress q = p->child; q; q = q->sibling) {
         int depth = treeDepth(q) + 1;
-        if (depth < max) max = depth;
+        if (depth > max) max = depth;
     }
     return max;
 }
@@ -146,7 +146,7 @@ Status movePage(Tree t, int new_parent_id, int id) {
     TreeAddress p = getTreeAddress(t, id);
     if (!p) return STATUS_NOT_FOUND;
 
-    if (new_parent_id == id || isSubtree(parent, p)) return STATUS_CYCLE;
+    if (parent == p || isSubtree(parent, p)) return STATUS_CYCLE;
 
     TreeAddress old_parent = p->parent;
     if (old_parent->child == p) {
@@ -158,6 +158,7 @@ Status movePage(Tree t, int new_parent_id, int id) {
     }
     p->sibling = NULL;
 
+    p->parent = old_parent;
     if (!parent->child) {
         parent->child = p;
     } else {
