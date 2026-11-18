@@ -126,10 +126,7 @@ Status addPage(Tree t, int parent_id, Page info) {
     TreeAddress parent = getTreeAddress(t, parent_id);
     if (!parent) return STATUS_NOT_FOUND;
 
-    TreeAddress p = getTreeAddress(t, info.id);
-    if (p) return STATUS_DUPLICATE;
-
-    p = treeAddressMake(info);
+    TreeAddress p = treeAddressMake(info);
     if (!p) return STATUS_NO_MEMORY;
 
     p->parent = parent;

@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "adt/tree.h"
 #include "core/status.h"
 
 typedef struct PageStore PageStore;

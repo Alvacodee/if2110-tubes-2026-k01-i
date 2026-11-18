@@ -3,7 +3,6 @@
 #include <stddef.h>
 #include <stdlib.h>
 
-#include "adt/tree.h"
 #include "utils/str.h"
 
 struct PageStore {
@@ -71,8 +70,7 @@ Status pageAdd(PageStore *store, int id, int parent_id, const char *title) {
 static void countPage(const TreeNode *node, int depth, void *raw)
 {
     (void)depth;
-    if (node->info.id != 0)
-        ((IdList *)raw)->count++;
+    if (node->info.id != 0) ((IdList *)raw)->count++;
 }
 
 static void collectPage(const TreeNode *node, int depth, void *raw)
@@ -96,20 +94,15 @@ void pageForEach(const PageStore *store, PageVisitor visitor, void *context)
 
     IdList list = {NULL, 0};
     treeForEach(store->tree, countPage, &list);
-    if (list.count == 0)
-        return;
+    if (list.count == 0) return;
 
     list.ids = malloc(list.count * sizeof(int));
-    if (!list.ids)
-        return;
+    if (!list.ids) return;
     list.count = 0;
     treeForEach(store->tree, collectPage, &list);
 
     qsort(list.ids, list.count, sizeof(int), compareInt);
-    for (int i = 0; i < list.count; i++)
-    {
-        visitor(list.ids[i], 0, context);
-    }
+    for (int i = 0; i < list.count; i++) visitor(list.ids[i], 0, context);
     free(list.ids);
 }
 
