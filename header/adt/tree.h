@@ -2,6 +2,7 @@
 #define ADT_TREE_H
 
 #include <stdbool.h>
+#include "core/status.h"
 
 struct treenode;
 
@@ -131,5 +132,23 @@ TreeAddress *getPathFromRoot(const TreeAddress p, int depth);
  * @param context   data tambahan dari pemanggil
  */
 void treeForEach(const TreeNode *t, TreeVisitor visitor, void *context);
+
+/**
+ * @brief Menambahkan `TreeAddress` dengan `info` `info` menjadi anak `TreeAddress` dengan `id` `info` `parent_id`.
+ * @param t         `Tree` di mana `TreeAddress` akan ditambahkan
+ * @param parent_id `id` dari parent
+ * @param info      `info` dari `TreeAddress` baru
+ * @return          `Status`
+ */
+Status addPage(Tree t, int parent_id, Page info);
+
+/**
+ * @brief Memindahkan `TreeAddress` dengan `id` `info` `id` menjadi anak `TreeAddress` dengan `id` `info` `new_paren_id`.
+ * @param t             `Tree` di mana `TreeAddress` berada
+ * @param new_parent_id `id` dari parent baru
+ * @param id            `id` dari `TreeAddress` yang dipindah
+ * @return              `Status`
+ */
+Status movePage(Tree t, int new_parent_id, int id);
 
 #endif

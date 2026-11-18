@@ -117,3 +117,53 @@ void treeForEach(const TreeNode *t, TreeVisitor visitor, void *context) {
     if (!t || !visitor) return;
     treeForEachRecv(t, 0, visitor, context);
 }
+
+Status addPage(Tree t, int parent_id, Page info) {
+    TreeAddress parent = getTreeAddress(t, parent_id);
+    if (!parent) return STATUS_NOT_FOUND;
+
+    TreeAddress p = getTreeAddress(t, info.id);
+    if (p) return STATUS_DUPLICATE;
+
+    p = treeAddressMake(info);
+    if (!p) return STATUS_NO_MEMORY;
+
+    p->parent = parent;
+    if (!parent->child) {
+        parent->child = p;
+    } else {
+        parent = parent->child;
+        while (parent->sibling) parent = parent->sibling;
+        parent->sibling = p;
+    }
+    return STATUS_OK;
+}
+
+Status movePage(Tree t, int new_parent_id, int id) {
+    TreeAddress parent = getTreeAddress(t, new_parent_id);
+    if (!parent) return STATUS_NOT_FOUND;
+
+    TreeAddress p = getTreeAddress(t, id);
+    if (!p) return STATUS_NOT_FOUND;
+
+    if (new_parent_id == id || isSubtree(parent, p)) return STATUS_CYCLE;
+
+    TreeAddress old_parent = p->parent;
+    if (old_parent->child == p) {
+        old_parent->child = p->sibling;
+    } else {
+        TreeAddress child = old_parent->child;
+        while (child->sibling != p) child = child->sibling;
+        child->sibling = p->sibling;
+    }
+    p->sibling = NULL;
+
+    if (!parent->child) {
+        parent->child = p;
+    } else {
+        TreeAddress sibling = parent->child;
+        while (sibling->sibling) sibling = sibling->sibling;
+        sibling->sibling = p;
+    }
+    return STATUS_OK;
+}
