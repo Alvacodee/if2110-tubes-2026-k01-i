@@ -20,61 +20,65 @@
 #include "utils/str.h"
 
 typedef struct {
+    const char *category;
     const char *name;
     const char *description;
     CommandHandler handler;
 } Command;
 
+static CommandResult cmdMenu(Journal *journal);
+
 static const Command COMMANDS[] = {
-    {"PAGEADD", "membuat halaman", cmdPageAdd},
-    {"PAGETITLE", "mengganti judul halaman", cmdPageTitle},
-    {"PAGEVIEW", "melihat isi halaman", cmdPageView},
-    {"TREE", "melihat hierarki halaman", cmdTree},
-    {"PATH", "melihat jalur halaman", cmdPath},
-    {"PAGESTATS", "melihat ringkasan halaman", cmdPageStats},
-    {"PAGEMOVE", "memindahkan halaman", cmdPageMove},
-    {"PAGEDELETE", "menghapus halaman", cmdPageDelete},
+    {"Halaman", "PAGEADD", "membuat halaman", cmdPageAdd},
+    {"Halaman", "PAGETITLE", "mengganti judul halaman", cmdPageTitle},
+    {"Halaman", "PAGEVIEW", "melihat isi halaman", cmdPageView},
+    {"Halaman", "TREE", "melihat hierarki halaman", cmdTree},
+    {"Halaman", "PATH", "melihat jalur halaman", cmdPath},
+    {"Halaman", "PAGESTATS", "melihat ringkasan halaman", cmdPageStats},
+    {"Halaman", "PAGEMOVE", "memindahkan halaman", cmdPageMove},
+    {"Halaman", "PAGEDELETE", "menghapus halaman", cmdPageDelete},
 
-    {"BLOCKADD", "menambah blok", cmdBlockAdd},
-    {"BLOCKEDIT", "mengubah teks blok", cmdBlockEdit},
-    {"BLOCKMOVE", "memindahkan urutan blok", cmdBlockMove},
-    {"BLOCKDELETE", "menghapus blok", cmdBlockDelete},
-    {"CHECK", "mengubah status checklist", cmdCheck},
-    {"UNDO", "membatalkan perubahan blok terakhir", cmdUndo},
-    {"REDO", "menerapkan kembali perubahan yang dibatalkan", cmdRedo},
+    {"Blok", "BLOCKADD", "menambah blok", cmdBlockAdd},
+    {"Blok", "BLOCKEDIT", "mengubah teks blok", cmdBlockEdit},
+    {"Blok", "BLOCKMOVE", "memindahkan urutan blok", cmdBlockMove},
+    {"Blok", "BLOCKDELETE", "menghapus blok", cmdBlockDelete},
+    {"Blok", "CHECK", "mengubah status checklist", cmdCheck},
+    {"Blok", "UNDO", "membatalkan perubahan blok terakhir", cmdUndo},
+    {"Blok", "REDO", "menerapkan kembali perubahan yang dibatalkan", cmdRedo},
 
-    {"LINK", "menautkan halaman", cmdLink},
-    {"UNLINK", "melepas tautan halaman", cmdUnlink},
-    {"LINKS", "melihat halaman yang dirujuk", cmdLinks},
-    {"BACKLINKS", "melihat halaman yang merujuk", cmdBacklinks},
-    {"LINKPATH", "mencari jalur link terpendek", cmdLinkPath},
+    {"Link", "LINK", "menautkan halaman", cmdLink},
+    {"Link", "UNLINK", "melepas tautan halaman", cmdUnlink},
+    {"Link", "LINKS", "melihat halaman yang dirujuk", cmdLinks},
+    {"Link", "BACKLINKS", "melihat halaman yang merujuk", cmdBacklinks},
+    {"Link", "LINKPATH", "mencari jalur link terpendek", cmdLinkPath},
 
-    {"TAGADD", "membuat tag", cmdTagAdd},
-    {"TAGDELETE", "menghapus tag", cmdTagDelete},
-    {"TAGLIST", "melihat katalog tag", cmdTagList},
-    {"TAG", "memasang tag pada halaman", cmdTag},
-    {"UNTAG", "melepas tag dari halaman", cmdUntag},
-    {"PAGETAGS", "melihat tag suatu halaman", cmdPageTags},
-    {"TAGPAGES", "melihat halaman pemakai tag", cmdTagPages},
+    {"Tag", "TAGADD", "membuat tag", cmdTagAdd},
+    {"Tag", "TAGDELETE", "menghapus tag", cmdTagDelete},
+    {"Tag", "TAGLIST", "melihat katalog tag", cmdTagList},
+    {"Tag", "TAG", "memasang tag pada halaman", cmdTag},
+    {"Tag", "UNTAG", "melepas tag dari halaman", cmdUntag},
+    {"Tag", "PAGETAGS", "melihat tag suatu halaman", cmdPageTags},
+    {"Tag", "TAGPAGES", "melihat halaman pemakai tag", cmdTagPages},
 
-    {"SEARCH", "mencari judul halaman", cmdSearch},
-    {"PAGES", "melihat daftar halaman", cmdPages},
-    {"SEARCH_PAGE", "mencari awal judul halaman", cmdSearchPage},
-    {"SEARCH_TAG", "mencari awal nama tag", cmdSearchTag},
-    {"KEYWORDS", "melihat kata yang paling sering muncul", cmdKeywords},
-    {"DASHBOARD", "melihat ringkasan jurnal", cmdDashboard},
+    {"Pencarian dan Analisis", "SEARCH", "mencari judul halaman", cmdSearch},
+    {"Pencarian dan Analisis", "PAGES", "melihat daftar halaman", cmdPages},
+    {"Pencarian dan Analisis", "SEARCH_PAGE", "mencari awal judul halaman", cmdSearchPage},
+    {"Pencarian dan Analisis", "SEARCH_TAG", "mencari awal nama tag", cmdSearchTag},
+    {"Pencarian dan Analisis", "KEYWORDS", "melihat kata yang paling sering muncul", cmdKeywords},
+    {"Pencarian dan Analisis", "DASHBOARD", "melihat ringkasan jurnal", cmdDashboard},
 
-    {"SAVE", "menyimpan jurnal", cmdSave},
-    {"LOAD", "memuat jurnal", cmdLoad},
-    {"SAVE_ENCRYPTED", "menyimpan jurnal terenkripsi", cmdSaveEncrypted},
-    {"LOAD_ENCRYPTED", "memuat jurnal terenkripsi", cmdLoadEncrypted},
+    {"Penyimpanan", "SAVE", "menyimpan jurnal", cmdSave},
+    {"Penyimpanan", "LOAD", "memuat jurnal", cmdLoad},
+    {"Penyimpanan", "SAVE_ENCRYPTED", "menyimpan jurnal terenkripsi", cmdSaveEncrypted},
+    {"Penyimpanan", "LOAD_ENCRYPTED", "memuat jurnal terenkripsi", cmdLoadEncrypted},
 
-    {"HELP", "melihat daftar perintah", cmdHelp},
-    {"NEW", "mengosongkan jurnal", cmdNew},
-    {"QUIT", "keluar dari program", cmdQuit},
+    {"Umum", "HELP", "melihat daftar perintah", cmdHelp},
+    {"Umum", "MENU", "membuka menu navigasi perintah", cmdMenu},
+    {"Umum", "NEW", "mengosongkan jurnal", cmdNew},
+    {"Umum", "QUIT", "keluar dari program", cmdQuit},
 };
 
-static const size_t COMMAND_COUNT = sizeof(COMMANDS) / sizeof(COMMANDS[0]);
+#define COMMAND_COUNT (sizeof(COMMANDS) / sizeof(COMMANDS[0]))
 
 static const Command *findCommand(const char *name) {
     for (size_t i = 0; i < COMMAND_COUNT; i++) {
@@ -88,6 +92,10 @@ static const Command *findCommand(const char *name) {
 void commandRunLoop(Journal *journal) {
     bool running = true;
     while (running) {
+        if (journal->dirty) {
+            printf(TUI_YELLOW "*" TUI_RESET);
+        }
+
         Word name;
         InputStatus status = inputReadText(NULL, &name);
         if (status == INPUT_EOF) {
@@ -123,9 +131,84 @@ void commandRunLoop(Journal *journal) {
     }
 }
 
-void commandPrintAll(void) {
-    printf(TUI_BOLD "Daftar perintah:" TUI_RESET "\n");
+// Kategori unik sesuai urutan kemunculan di tabel
+static size_t collectCategories(const char *categories[], size_t capacity) {
+    size_t count = 0;
     for (size_t i = 0; i < COMMAND_COUNT; i++) {
-        printf(TUI_CYAN "%s" TUI_RESET " - %s\n", COMMANDS[i].name, COMMANDS[i].description);
+        if (count == 0 || !strEquals(categories[count - 1], COMMANDS[i].category)) {
+            if (count == capacity) {
+                break;
+            }
+            categories[count++] = COMMANDS[i].category;
+        }
+    }
+    return count;
+}
+
+void commandPrintAll(void) {
+    const char *categories[COMMAND_COUNT];
+    size_t categoryCount = collectCategories(categories, COMMAND_COUNT);
+
+    tuiPrintBox("Daftar Perintah NangorNotes");
+    for (size_t c = 0; c < categoryCount; c++) {
+        tuiPrintSection(categories[c]);
+        for (size_t i = 0; i < COMMAND_COUNT; i++) {
+            if (strEquals(COMMANDS[i].category, categories[c])) {
+                printf("  " TUI_CYAN "%-15s" TUI_RESET " %s\n", COMMANDS[i].name, COMMANDS[i].description);
+            }
+        }
+    }
+    printf("Akhiri setiap masukan dengan ';'. Tanda " TUI_YELLOW "*" TUI_RESET
+           " sebelum >>> berarti ada perubahan yang belum disimpan.\n");
+}
+
+static bool readMenuChoice(const char *prompt, int max, int *choice) {
+    while (true) {
+        InputStatus status = inputReadInt(prompt, choice);
+        if (status == INPUT_EOF) {
+            return false;
+        }
+        if (status == INPUT_OK && *choice >= 0 && *choice <= max) {
+            return true;
+        }
+        printf(TUI_RED "Pilihan harus angka 0 sampai %d." TUI_RESET "\n", max);
+    }
+}
+
+static CommandResult cmdMenu(Journal *journal) {
+    const char *categories[COMMAND_COUNT];
+    size_t categoryCount = collectCategories(categories, COMMAND_COUNT);
+
+    while (true) {
+        tuiPrintBox("Menu NangorNotes");
+        for (size_t c = 0; c < categoryCount; c++) {
+            printf("  " TUI_CYAN "%zu." TUI_RESET " %s\n", c + 1, categories[c]);
+        }
+        printf("  " TUI_CYAN "0." TUI_RESET " Keluar dari menu\n");
+
+        int category;
+        if (!readMenuChoice("Pilih kategori:", (int)categoryCount, &category) || category == 0) {
+            return COMMAND_NO_CHANGE;
+        }
+
+        const Command *options[COMMAND_COUNT];
+        int optionCount = 0;
+        tuiPrintSection(categories[category - 1]);
+        for (size_t i = 0; i < COMMAND_COUNT; i++) {
+            if (strEquals(COMMANDS[i].category, categories[category - 1]) && COMMANDS[i].handler != cmdMenu) {
+                options[optionCount++] = &COMMANDS[i];
+                printf("  " TUI_CYAN "%d." TUI_RESET " %-15s %s\n", optionCount, COMMANDS[i].name,
+                       COMMANDS[i].description);
+            }
+        }
+        printf("  " TUI_CYAN "0." TUI_RESET " Kembali\n");
+
+        int choice;
+        if (!readMenuChoice("Pilih perintah:", optionCount, &choice)) {
+            return COMMAND_NO_CHANGE;
+        }
+        if (choice > 0) {
+            return options[choice - 1]->handler(journal);
+        }
     }
 }
