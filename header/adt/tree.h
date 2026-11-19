@@ -40,7 +40,7 @@ typedef void (*TreeVisitor)(const TreeNode *p, int depth, void *context);
  * @param title `title` `Page` baru yang dialokasikan secara dinamis
  * @return      `Page` baru dengan `id` `id` dan `title` `title`
  */
-Page pageMake(int id, char *title);
+Page pageMake(int id, const char *title);
 
 /**
  * @brief Membuat `TreeAddress` baru dengan `info` `info`.
@@ -66,7 +66,7 @@ void treeAddressDestroy(TreeAddress p);
 
 /**
  * @brief `I.S.` `t` sembarang.\\
- * @brief `F.S.` `t` dan yang terkait dengan 't' terhapus/
+ * @brief `F.S.` `t` dan yang terkait dengan `t` terhapus.
  * @param p `Tree` yang dihapus
  */
 void treeDestroy(Tree t);
@@ -85,12 +85,12 @@ TreeAddress getTreeAddress(const Tree t, int id);
 // Mutator
 
 /**
- * @brief Mengubah `title` `page` menjadi `new_title`.
+ * @brief Mengubah `title` `page` menjadi `newTitle`.
  * @param page      `Page` yang `title`-nya diubah
- * @param new_title `title` baru
+ * @param newTitle  `title` baru
  * @return          `Status`
  */
-Status setPageTitle(Page *page, char *new_title);
+Status setPageTitle(Page *page, const char *newTitle);
 
 // Predikat
 
@@ -135,21 +135,23 @@ TreeAddress *getPathFromRoot(const TreeAddress p, int depth);
 void treeForEach(const TreeNode *t, TreeVisitor visitor, void *context);
 
 /**
- * @brief Menambahkan `TreeAddress` dengan `info` `info` menjadi anak `TreeAddress` dengan `id` `info` `parent_id`.
+ * @brief Menambahkan `TreeAddress` dengan `info` `info` menjadi anak `TreeAddress` dengan `id` `info` `parentId`.
+ * Anak selalu terurut menaik menurut `id`. `STATUS_DUPLICATE` jika `id` sudah ada.
  * @param t         `Tree` di mana `TreeAddress` akan ditambahkan
- * @param parent_id `id` dari parent
+ * @param parentId  `id` dari parent
  * @param info      `info` dari `TreeAddress` baru
  * @return          `Status`
  */
-Status addPage(Tree t, int parent_id, Page info);
+Status addPage(Tree t, int parentId, Page info);
 
 /**
- * @brief Memindahkan `TreeAddress` dengan `id` `info` `id` menjadi anak `TreeAddress` dengan `id` `info` `new_paren_id`.
+ * @brief Memindahkan `TreeAddress` dengan `id` `info` `id` menjadi anak `TreeAddress` dengan `id` `info` `newParentId`.
+ * Anak selalu terurut menaik menurut `id`.
  * @param t             `Tree` di mana `TreeAddress` berada
- * @param new_parent_id `id` dari parent baru
+ * @param newParentId   `id` dari parent baru
  * @param id            `id` dari `TreeAddress` yang dipindah
  * @return              `Status`
  */
-Status movePage(Tree t, int new_parent_id, int id);
+Status movePage(Tree t, int newParentId, int id);
 
 #endif

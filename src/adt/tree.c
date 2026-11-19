@@ -3,7 +3,7 @@
 
 #include <stdlib.h>
 
-Page pageMake(int id, char *title) {
+Page pageMake(int id, const char *title) {
     Page page = {
         .id    = id,
         .title = strDuplicate(title)
@@ -13,6 +13,8 @@ Page pageMake(int id, char *title) {
 
 TreeAddress treeAddressMake(Page info) {
     TreeAddress p = (TreeAddress)malloc(sizeof(TreeNode));
+    if (!p) return NULL;
+
     p->child   = NULL;
     p->parent  = NULL;
     p->sibling = NULL;
@@ -21,7 +23,12 @@ TreeAddress treeAddressMake(Page info) {
 }
 
 Tree treeMake(void) {
-    return treeAddressMake(pageMake(0, "Workspace"));
+    Page root = pageMake(0, "Workspace");
+    if (!root.title) return NULL;
+
+    Tree t = treeAddressMake(root);
+    if (!t) free(root.title);
+    return t;
 }
 
 void treeAddressDestroy(TreeAddress p) {
@@ -43,8 +50,8 @@ void treeDestroy(Tree t) {
     treeAddressDestroy(t);
 }
 
-Status setPageTitle(Page *page, char *new_title) {
-    char *copy = strDuplicate(new_title);
+Status setPageTitle(Page *page, const char *newTitle) {
+    char *copy = strDuplicate(newTitle);
     if (!copy) return STATUS_NO_MEMORY;
 
     free(page->title);
@@ -93,14 +100,13 @@ TreeAddress getTreeAddress(const Tree t, int id) {
     TreeAddress q = getTreeAddress(t->sibling, id);
     if (q) return q;
 
-    q = getTreeAddress(t->child, id);
-    if (q) return q;
-
-    return NULL;
+    return getTreeAddress(t->child, id);
 }
 
 TreeAddress *getPathFromRoot(const TreeAddress p, int depth) {
-    TreeAddress *res = malloc((depth+1)*sizeof(TreeAddress));
+    TreeAddress *res = malloc((depth + 1) * sizeof(TreeAddress));
+    if (!res) return NULL;
+
     TreeAddress q = p;
     while (q) {
         res[depth--] = q;
@@ -111,8 +117,7 @@ TreeAddress *getPathFromRoot(const TreeAddress p, int depth) {
 
 static void treeForEachRecv(const TreeNode *p, int depth, TreeVisitor visitor, void *context) {
     visitor(p, depth, context);
-    for (TreeAddress q = p->child; q; q = q->sibling)
-    {
+    for (TreeAddress q = p->child; q; q = q->sibling) {
         treeForEachRecv(q, depth + 1, visitor, context);
     }
 }
@@ -122,26 +127,47 @@ void treeForEach(const TreeNode *t, TreeVisitor visitor, void *context) {
     treeForEachRecv(t, 0, visitor, context);
 }
 
-Status addPage(Tree t, int parent_id, Page info) {
-    TreeAddress parent = getTreeAddress(t, parent_id);
+static void attachChild(TreeAddress parent, TreeAddress p) {
+    p->parent = parent;
+    if (!parent->child || parent->child->info.id > p->info.id) {
+        p->sibling = parent->child;
+        parent->child = p;
+        return;
+    }
+
+    TreeAddress prev = parent->child;
+    while (prev->sibling && prev->sibling->info.id < p->info.id) prev = prev->sibling;
+    p->sibling = prev->sibling;
+    prev->sibling = p;
+}
+
+static void detachChild(TreeAddress p) {
+    TreeAddress parent = p->parent;
+    if (parent->child == p) {
+        parent->child = p->sibling;
+    } else {
+        TreeAddress prev = parent->child;
+        while (prev->sibling != p) prev = prev->sibling;
+        prev->sibling = p->sibling;
+    }
+    p->sibling = NULL;
+    p->parent = NULL;
+}
+
+Status addPage(Tree t, int parentId, Page info) {
+    TreeAddress parent = getTreeAddress(t, parentId);
     if (!parent) return STATUS_NOT_FOUND;
+    if (getTreeAddress(t, info.id)) return STATUS_DUPLICATE;
 
     TreeAddress p = treeAddressMake(info);
     if (!p) return STATUS_NO_MEMORY;
 
-    p->parent = parent;
-    if (!parent->child) {
-        parent->child = p;
-    } else {
-        parent = parent->child;
-        while (parent->sibling) parent = parent->sibling;
-        parent->sibling = p;
-    }
+    attachChild(parent, p);
     return STATUS_OK;
 }
 
-Status movePage(Tree t, int new_parent_id, int id) {
-    TreeAddress parent = getTreeAddress(t, new_parent_id);
+Status movePage(Tree t, int newParentId, int id) {
+    TreeAddress parent = getTreeAddress(t, newParentId);
     if (!parent) return STATUS_NOT_FOUND;
 
     TreeAddress p = getTreeAddress(t, id);
@@ -149,23 +175,7 @@ Status movePage(Tree t, int new_parent_id, int id) {
 
     if (parent == p || isSubtree(parent, p)) return STATUS_CYCLE;
 
-    TreeAddress old_parent = p->parent;
-    if (old_parent->child == p) {
-        old_parent->child = p->sibling;
-    } else {
-        TreeAddress child = old_parent->child;
-        while (child->sibling != p) child = child->sibling;
-        child->sibling = p->sibling;
-    }
-    p->sibling = NULL;
-
-    p->parent = parent;
-    if (!parent->child) {
-        parent->child = p;
-    } else {
-        TreeAddress sibling = parent->child;
-        while (sibling->sibling) sibling = sibling->sibling;
-        sibling->sibling = p;
-    }
+    detachChild(p);
+    attachChild(parent, p);
     return STATUS_OK;
 }
