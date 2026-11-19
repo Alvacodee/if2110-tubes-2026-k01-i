@@ -1,6 +1,5 @@
-// BELUM DIIMPLEMENTASIKAN: skeleton. Wajib diisi PIC WP6 (Samantha).
 #include "fitur/cmd_search.h"
-#include "utils/str.h" 
+#include "utils/str.h"
 #include "io/input.h"
 #include "core/page.h"
 
