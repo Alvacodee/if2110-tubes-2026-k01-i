@@ -422,13 +422,6 @@ bool loadPageTags(Journal *journal, const char *path){
 
 
 bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE]) {
-    // TODO: baca keenam CSV lewat io/csv. Kalau ada yang tidak valid, destroy jurnal sementara
-    // dan isi error, misalnya "parent P9 pada pages.csv tidak ditemukan."
-    // - workspace.csv: tepat satu baris, counter lebih besar dari semua ID yang ada
-    // - pages.csv: urutan baris bebas, sisipkan berulang sampai semua parent tersedia;
-    //   kalau tidak ada kemajuan berarti parent tidak ada atau ada siklus
-    // - blocks.csv: kelompokkan per halaman, sisipkan urut posisi, posisi harus 1..n
-    // - links.csv, tags.csv, page_tags.csv: halaman dan tag yang dirujuk harus ada
     struct stat info;
     char path[512];
     bool success = true;
