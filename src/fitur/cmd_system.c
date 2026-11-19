@@ -10,6 +10,7 @@
 #include "io/storage.h"
 
 bool cmdSystemInit(Journal *journal) {
+    inputSetPromptColor(TUI_BOLD TUI_CYAN, TUI_RESET);
     tuiPlayIntro();
     printf("Selamat datang di NangorNotes!\n");
 
@@ -39,6 +40,8 @@ bool cmdSystemInit(Journal *journal) {
             printf(TUI_GREEN "Konfigurasi berhasil dimuat." TUI_RESET "\n");
             printf("Jurnal berisi %d halaman, %d blok, dan %d tag.\n", pageCount, blockCount, tagCount);
         }
+        printf("Ketik " TUI_CYAN "HELP;" TUI_RESET " untuk daftar perintah atau " TUI_CYAN "MENU;" TUI_RESET
+               " untuk navigasi dengan angka.\n");
         return true;
     }
 }

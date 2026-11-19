@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <time.h>
 
+#include "utils/str.h"
+
 #define INTRO_LINE_DELAY_MS 40
 
 static const char *const BANNER[] = {
@@ -28,4 +30,23 @@ void tuiPlayIntro(void) {
         waitMs(INTRO_LINE_DELAY_MS);
     }
     printf("\n");
+}
+
+static void printBorder(size_t width) {
+    printf(TUI_CYAN "+");
+    for (size_t i = 0; i < width + 2; i++) {
+        printf("-");
+    }
+    printf("+" TUI_RESET "\n");
+}
+
+void tuiPrintBox(const char *title) {
+    size_t width = strLength(title);
+    printBorder(width);
+    printf(TUI_CYAN "|" TUI_RESET " " TUI_BOLD "%s" TUI_RESET " " TUI_CYAN "|" TUI_RESET "\n", title);
+    printBorder(width);
+}
+
+void tuiPrintSection(const char *title) {
+    printf(TUI_BOLD TUI_YELLOW "%s" TUI_RESET "\n", title);
 }

@@ -11,4 +11,9 @@
 // Menampilkan banner baris demi baris dengan jeda singkat
 void tuiPlayIntro(void);
 
+// Judul di dalam kotak, misalnya untuk HELP dan MENU
+void tuiPrintBox(const char *title);
+
+void tuiPrintSection(const char *title);
+
 #endif

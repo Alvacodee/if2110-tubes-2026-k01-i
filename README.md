@@ -125,27 +125,37 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 
 ## Status Fitur
 
-| Kode | Fitur                              | Status |
-| ---- | ---------------------------------- | ------ |
-| F00  | Rencana Implementasi               | Belum  |
-| F01  | Inisialisasi                       | Belum  |
-| F02  | Manajemen Halaman                  | Belum  |
-| F03  | Hierarki Halaman                   | Belum  |
-| F04  | Pemindahan dan Penghapusan Halaman | Belum  |
-| F05  | Blok Teks dan Checklist            | Belum  |
-| F06  | Link dan Backlink                  | Belum  |
-| F07  | Tag                                | Belum  |
-| F08  | Pencarian dan Pengurutan Halaman   | Belum  |
-| F09  | Save dan Load                      | Belum  |
-| F10  | Perintah Umum                      | Belum  |
-| B01  | Git Best Practice                  | Belum  |
-| B02  | Keyword Analysis                   | Belum  |
-| B03  | Advanced Search                    | Belum  |
-| B04  | Undo/Redo Perubahan Blok           | Belum  |
-| B05  | Jalur Referensi Terpendek          | Belum  |
-| B06  | Data Security                      | Belum  |
-| B07  | Kreativitas (TUI)                  | Belum  |
-| B08  | Kreativitas (Fitur Interaktif)     | Belum  |
+| Kode | Fitur                                | Status   | Keterangan |
+| ---- | ------------------------------------ | -------- | ---------- |
+| F00  | Rencana Implementasi                 | Sebagian | Driver multilist, stack, dan trie serta laporan belum ada |
+| F01  | Inisialisasi                         | Sebagian | Jurnal bertag menunggu F07 |
+| F02  | Manajemen Halaman                    | Selesai  | Tag di PAGEVIEW tampil setelah F07 |
+| F03  | Hierarki Halaman                     | Selesai  | |
+| F04  | Pemindahan dan Penghapusan Halaman   | Selesai  | |
+| F05  | Blok Teks dan Checklist              | Selesai  | |
+| F06  | Link dan Backlink                    | Selesai  | |
+| F07  | Tag                                  | Belum    | |
+| F08  | Pencarian dan Pengurutan Halaman     | Selesai  | |
+| F09  | Save dan Load                        | Sebagian | Tag menunggu F07 |
+| F10  | Perintah Umum                        | Selesai  | |
+| B01  | Git Best Practice                    | Selesai  | Semua perubahan lewat Pull Request |
+| B02  | Keyword Analysis                     | Selesai  | |
+| B03  | Advanced Search                      | Belum    | |
+| B04  | Undo/Redo Perubahan Blok             | Belum    | |
+| B05  | Jalur Referensi Terpendek            | Selesai  | |
+| B06  | Data Security                        | Belum    | |
+| B07  | Kreativitas (TUI)                    | Selesai  | Lihat bagian Fitur Kreativitas |
+| B08  | Kreativitas (Fitur Interaktif)       | Belum    | |
+
+## Fitur Kreativitas
+
+### B07: TUI
+
+- **Banner beranimasi**: logo NangorNotes muncul baris demi baris saat program dibuka.
+- **Warna**: prompt `>>>`, judul, pesan sukses, dan pesan galat diberi warna ANSI agar mudah dibedakan.
+- **HELP terkelompok**: daftar perintah ditampilkan per kategori (Halaman, Blok, Link, Tag, Pencarian dan Analisis, Penyimpanan, Umum) di dalam kotak.
+- **MENU**: navigasi dengan angka. Ketik `MENU;`, pilih nomor kategori, lalu pilih nomor perintah, dan perintah tersebut langsung dijalankan. `0` untuk kembali atau keluar dari menu.
+- **Penanda perubahan**: tanda `*` muncul sebelum `>>>` selama ada perubahan yang belum disimpan, dan hilang setelah `SAVE`.
 
 ## Sample Data
 

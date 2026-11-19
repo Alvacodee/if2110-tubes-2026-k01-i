@@ -14,6 +14,9 @@ typedef enum {
     INPUT_EOF
 } InputStatus;
 
+// Warna penanda ">>> ", misalnya kode ANSI. NULL berarti tanpa warna.
+void inputSetPromptColor(const char *color, const char *reset);
+
 // prompt boleh NULL
 InputStatus inputReadText(const char *prompt, Word *out);
 InputStatus inputReadInt(const char *prompt, int *out);
