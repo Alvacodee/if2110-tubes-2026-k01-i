@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 
+#include "adt/id.h"
 #include "utils/str.h"
 
 struct PageStore {
@@ -11,7 +12,7 @@ struct PageStore {
 
 typedef struct {
     PageVisitor visitor;
-    void        *context;
+    void *context;
 } VisitorAdapter;
 
 typedef struct {
@@ -21,8 +22,12 @@ typedef struct {
 
 PageStore *pageStoreCreate(void) {
     PageStore *store = malloc(sizeof(PageStore));
-    if (store != NULL) {
-        store->tree = treeMake();
+    if (!store) return NULL;
+
+    store->tree = treeMake();
+    if (!store->tree) {
+        free(store);
+        return NULL;
     }
     return store;
 }
@@ -36,64 +41,72 @@ TreeAddress pageStoreTree(const PageStore *store) {
     return store->tree;
 }
 
-bool pageExists(const PageStore *store, int id) {
-    if (!id) return false;
-
-    return getTreeAddress(store->tree, id);
+static void countPage(const TreeNode *node, int depth, void *raw) {
+    (void)depth;
+    if (node->info.id != ROOT_PAGE_ID) ((IdList *)raw)->count++;
 }
 
-const char *pageGetTitle(const PageStore *store, int id) {
-    TreeAddress p = getTreeAddress(store->tree, id);
+int pageStoreCount(const PageStore *store) {
+    IdList list = {NULL, 0};
+    treeForEach(store->tree, countPage, &list);
+    return list.count;
+}
+
+bool pageExists(const PageStore *store, int pageId) {
+    if (pageId == ROOT_PAGE_ID) return false;
+
+    return getTreeAddress(store->tree, pageId) != NULL;
+}
+
+const char *pageGetTitle(const PageStore *store, int pageId) {
+    TreeAddress p = getTreeAddress(store->tree, pageId);
     if (!p) return NULL;
 
     return p->info.title;
 }
 
-TreeAddress pageGetParent(const PageStore *store, int id) {
-    if (!id) return -1;
+int pageGetParent(const PageStore *store, int pageId) {
+    if (pageId == ROOT_PAGE_ID) return -1;
 
-    TreeAddress p = getTreeAddress(store->tree, id);
+    TreeAddress p = getTreeAddress(store->tree, pageId);
     if (!p) return -1;
 
-    return p->parent;
+    return p->parent->info.id;
 }
 
-Status pageAdd(PageStore *store, int id, int parent_id, const char *title) {
-    if (!title || !strLength(title)) return STATUS_NOT_ALLOWED;
+Status pageAdd(PageStore *store, int pageId, int parentId, const char *title) {
+    if (pageId <= ROOT_PAGE_ID || !title || strLength(title) == 0) return STATUS_INVALID;
 
-    Page page = pageMake(id, title);
-    Status s = addPage(store->tree, parent_id, page);
-    if (s != STATUS_OK) free(page.title);
-    return s;
+    Page page = pageMake(pageId, title);
+    if (!page.title) return STATUS_NO_MEMORY;
+
+    Status status = addPage(store->tree, parentId, page);
+    if (status != STATUS_OK) free(page.title);
+    return status;
 }
 
-static void countPage(const TreeNode *node, int depth, void *raw)
-{
-    (void)depth;
-    if (node->info.id != 0) ((IdList *)raw)->count++;
-}
-
-static void collectPage(const TreeNode *node, int depth, void *raw)
-{
+static void collectPage(const TreeNode *node, int depth, void *raw) {
     (void)depth;
     IdList *list = raw;
-    if (node->info.id != 0)
-        list->ids[list->count++] = node->info.id;
+    if (node->info.id != ROOT_PAGE_ID) list->ids[list->count++] = node->info.id;
 }
 
-static int compareInt(const void *a, const void *b)
-{
-    int x = *(const int *)a, y = *(const int *)b;
-    return (x > y) - (x < y);
+static void sortIds(int *ids, int count) {
+    for (int i = 1; i < count; i++) {
+        int key = ids[i];
+        int j = i - 1;
+        while (j >= 0 && ids[j] > key) {
+            ids[j + 1] = ids[j];
+            j--;
+        }
+        ids[j + 1] = key;
+    }
 }
 
-void pageForEach(const PageStore *store, PageVisitor visitor, void *context)
-{
-    if (!store || !visitor)
-        return;
+void pageForEach(const PageStore *store, PageVisitor visitor, void *context) {
+    if (!store || !visitor) return;
 
-    IdList list = {NULL, 0};
-    treeForEach(store->tree, countPage, &list);
+    IdList list = {NULL, pageStoreCount(store)};
     if (list.count == 0) return;
 
     list.ids = malloc(list.count * sizeof(int));
@@ -101,60 +114,62 @@ void pageForEach(const PageStore *store, PageVisitor visitor, void *context)
     list.count = 0;
     treeForEach(store->tree, collectPage, &list);
 
-    qsort(list.ids, list.count, sizeof(int), compareInt);
+    sortIds(list.ids, list.count);
     for (int i = 0; i < list.count; i++) visitor(list.ids[i], 0, context);
     free(list.ids);
 }
 
 static void adaptNode(const TreeNode *node, int depth, void *raw) {
-    VisitorAdapter *a = raw;
-    a->visitor(node->info.id, depth, a->context);
+    VisitorAdapter *adapter = raw;
+    adapter->visitor(node->info.id, depth, adapter->context);
 }
 
-Status pageForEachInSubtree(const PageStore *store, int id, PageVisitor visitor, void *context) {
+Status pageForEachInSubtree(const PageStore *store, int pageId, PageVisitor visitor, void *context) {
     if (!store || !visitor) return STATUS_INVALID;
 
-    TreeAddress start = getTreeAddress(store->tree, id); // P0 is found too
+    TreeAddress start = getTreeAddress(store->tree, pageId);
     if (!start) return STATUS_NOT_FOUND;
 
-    VisitorAdapter a = {visitor, context};
-    treeForEach(start, adaptNode, &a);
+    VisitorAdapter adapter = {visitor, context};
+    treeForEach(start, adaptNode, &adapter);
     return STATUS_OK;
 }
 
-Status pageSetTitle(PageStore *store, int id, const char *title) {
-    if (!strLength(title)) return STATUS_NOT_ALLOWED;
+Status pageSetTitle(PageStore *store, int pageId, const char *title) {
+    if (pageId == ROOT_PAGE_ID) return STATUS_NOT_ALLOWED;
+    if (!title || strLength(title) == 0) return STATUS_INVALID;
 
-    TreeAddress p = getTreeAddress(store->tree, id);
+    TreeAddress p = getTreeAddress(store->tree, pageId);
     if (!p) return STATUS_NOT_FOUND;
-    
+
     return setPageTitle(&p->info, title);
 }
 
-Status pageMove(PageStore *store, int id, int new_parent_id) {
-    return movePage(store->tree, new_parent_id, id);
+Status pageMove(PageStore *store, int pageId, int newParentId) {
+    if (pageId == ROOT_PAGE_ID) return STATUS_NOT_ALLOWED;
+
+    return movePage(store->tree, newParentId, pageId);
 }
 
-int pageSubtreeDepth(const PageStore *store, int id) {
-    TreeAddress p = getTreeAddress(store->tree, id);
+int pageSubtreeDepth(const PageStore *store, int pageId) {
+    TreeAddress p = getTreeAddress(store->tree, pageId);
     if (!p) return -1;
 
     return treeDepth(p);
 }
 
-Status pageDeleteSubtree(PageStore *store, int id) {
-    if (id == 0) return STATUS_NOT_ALLOWED;
+Status pageDeleteSubtree(PageStore *store, int pageId) {
+    if (pageId == ROOT_PAGE_ID) return STATUS_NOT_ALLOWED;
 
-    TreeAddress p = getTreeAddress(store->tree, id);
+    TreeAddress p = getTreeAddress(store->tree, pageId);
     if (!p) return STATUS_NOT_FOUND;
 
-    if (p->parent->child != p) {
-        TreeAddress sibling = p->parent->child;
-        while (sibling->sibling != p) sibling = sibling->sibling;
-        sibling->sibling = p->sibling;
+    if (p->parent->child == p) {
+        p->parent->child = p->sibling;
     } else {
-        TreeAddress parent = p->parent;
-        parent->child = p->sibling;
+        TreeAddress prev = p->parent->child;
+        while (prev->sibling != p) prev = prev->sibling;
+        prev->sibling = p->sibling;
     }
 
     treeDestroy(p);
