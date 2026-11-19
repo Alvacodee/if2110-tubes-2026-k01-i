@@ -1,375 +1,326 @@
-// BELUM DIIMPLEMENTASIKAN: skeleton. Wajib diisi PIC WP2 (Dylan).
 #include "fitur/cmd_page.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "adt/id.h"
 #include "adt/tree.h"
 #include "core/block.h"
+#include "core/link.h"
 #include "core/page.h"
 #include "core/tag.h"
 #include "io/input.h"
-#include "utils/str.h"
+
+typedef struct {
+    int pages;
+    int blocks;
+    int checklists;
+    int done;
+} PageStats;
+
+typedef struct {
+    Journal *journal;
+    PageStats *stats;
+} StatsContext;
+
+static bool readPageId(const char *prompt, int *pageId) {
+    InputStatus status = inputReadId(prompt, ID_PAGE, pageId);
+    if (status != INPUT_OK) {
+        printf("%s\n", inputStatusMessage(status));
+        return false;
+    }
+    return true;
+}
+
+static bool readTitle(const char *prompt, Word *title) {
+    InputStatus status = inputReadText(prompt, title);
+    if (status != INPUT_OK) {
+        printf("%s\n", inputStatusMessage(status));
+        return false;
+    }
+    return true;
+}
+
+// P0 ikut dianggap ada
+static TreeAddress findPage(const Journal *journal, int pageId) {
+    return getTreeAddress(pageStoreTree(journal->pages), pageId);
+}
 
 CommandResult cmdPageAdd(Journal *journal) {
-    int parent_id;
-    InputStatus is = inputReadId("Masukkan ID parent:", ID_PAGE, &parent_id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
+    int parentId;
+    if (!readPageId("Masukkan ID parent:", &parentId)) return COMMAND_NO_CHANGE;
 
-    if (!pageExists(journal->pages, parent_id)) {
-        printf("Halaman tidak dapat dibuat: parent P%d tidak ditemukan.\n", parent_id);
-        return COMMAND_QUIT;
+    if (!findPage(journal, parentId)) {
+        printf("Halaman tidak dapat dibuat: parent P%d tidak ditemukan.\n", parentId);
+        return COMMAND_NO_CHANGE;
     }
 
     Word title;
-    if (inputReadText("Masukkan judul halaman:", &title)) {
-        printf("Masukan invalid.\n");
-    }
-    if (!title.length) {
-        printf("Halaman tidak berhasil dibuat: judul tidak boleh kosong.\n");
-        return COMMAND_QUIT;
-    }
+    if (!readTitle("Masukkan judul halaman:", &title)) return COMMAND_NO_CHANGE;
 
-    if (title.overflow) {
-        printf("Halaman tidak berhasil dibuat: judul melebihi batas karakter.\n");
-        return COMMAND_QUIT;
+    int pageId = journal->nextPageId;
+    if (pageAdd(journal->pages, pageId, parentId, title.text) != STATUS_OK) {
+        printf("Halaman tidak dapat dibuat: memori tidak cukup.\n");
+        return COMMAND_NO_CHANGE;
     }
 
-    char titlec[title.length];
-    strCopy(titlec, title.length, title.text);
-    int id = journalTakePageId(journal);
-    switch (pageAdd(journal->pages, id, parent_id, titlec)) {
-        case STATUS_OK:
-            printf("Halaman P%d berhasil dibuat.\n", id);
-            return COMMAND_CHANGED;
-
-        case STATUS_NOT_FOUND:
-            return COMMAND_QUIT;
-
-        case STATUS_NO_MEMORY:
-            printf("Halaman tidak berhasil dibuat: Tidak ada memori.\n");
-            return COMMAND_QUIT;
-    }
+    journalTakePageId(journal);
+    printf("Halaman P%d berhasil dibuat.\n", pageId);
+    return COMMAND_CHANGED;
 }
 
 CommandResult cmdPageTitle(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
 
-    if (!id) {
-        printf("Judul halaman tidak berhasil diubah: halaman P%d tidak boleh diganti.\n", id);
-        return COMMAND_QUIT;
+    if (pageId == ROOT_PAGE_ID) {
+        printf("Judul tidak dapat diubah: P0 (Workspace) tidak dapat diubah.\n");
+        return COMMAND_NO_CHANGE;
     }
-
-    TreeAddress p = getTreeAddress(journal->pages, id);
-    if (!p) {
-        printf("Judul halaman tidak berhasil diubah: halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
+    if (!pageExists(journal->pages, pageId)) {
+        printf("Judul tidak dapat diubah: halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
     }
 
     Word title;
-    if (inputReadText("Masukkan judul baru:", &title)) {
-        printf("Masukan invalid.\n");
-    }
-    if (!title.length) {
-        printf("Judul halaman P%d tidak berhasil diubah: judul tidak boleh kosong.\n", id);
-        return COMMAND_QUIT;
-    }
+    if (!readTitle("Masukkan judul baru:", &title)) return COMMAND_NO_CHANGE;
 
-    if (title.overflow) {
-        printf("Judul tidak berhasil diubah: judul melebihi batas karakter.\n");
-        return COMMAND_QUIT;
+    if (pageSetTitle(journal->pages, pageId, title.text) != STATUS_OK) {
+        printf("Judul tidak dapat diubah: memori tidak cukup.\n");
+        return COMMAND_NO_CHANGE;
     }
 
-    char titlec[title.length];
-    strCopy(titlec, title.length, title.text);
-    switch (pageSetTitle(journal->pages, id, titlec)) {
-        case STATUS_OK:
-            printf("Judul halaman P%d berhasil diubah menjadi %s.\n", id, title);
-            return COMMAND_CHANGED;
-
-        case STATUS_NOT_FOUND:
-            return COMMAND_QUIT;
-
-        case STATUS_NOT_ALLOWED:
-            return COMMAND_QUIT;
-
-        case STATUS_NO_MEMORY:
-            printf("Judul halaman P%d tidak berhasil diubah.\n", id);
-            return COMMAND_QUIT;
-    }
+    printf("Judul halaman P%d berhasil diubah.\n", pageId);
+    return COMMAND_CHANGED;
 }
 
-static void blockPrint(Block *b, int pos, void *context) {
-    (void)context;
-    if (b->type == BLOCK_TEXT) {
-        printf("%d. [B%d] TEXT %s\n", pos, b->id, b->text);
+static void printTag(int tagId, const char *name, void *context) {
+    (void)tagId;
+    int *count = context;
+    printf("%s%s", *count > 0 ? ", " : "", name);
+    (*count)++;
+}
+
+static void printBlock(const Block *block, int position, void *context) {
+    int *count = context;
+    if (block->type == BLOCK_TEXT) {
+        printf("%d. [B%d] TEXT %s\n", position, block->id, block->text);
     } else {
-        printf("%d. [B%d] CHECK [%s] %s\n", pos, b->id, b->checked ? "x" : " ", b->text);
+        printf("%d. [B%d] CHECK [%c] %s\n", position, block->id, block->checked ? 'x' : ' ', block->text);
     }
+    (*count)++;
 }
 
-static void printSubpage(int id, int depth, void *context) {
-    if (!depth) return;
-    const PageStore *store = context;
-    printf("%*s%s\n", (depth-1)*2, "", pageGetTitle(store, id));
+// Lokasi tanpa ID ("Workspace / A / B") atau dengan ID ("P0 Workspace / P1 A / P2 B")
+static void printLocation(TreeAddress p, bool withId) {
+    int depth = depthTree(p);
+    TreeAddress *path = getPathFromRoot(p, depth);
+    if (!path) {
+        printf("(memori tidak cukup)");
+        return;
+    }
+
+    for (int i = 0; i <= depth; i++) {
+        if (i > 0) printf(" / ");
+        if (withId) printf("P%d ", path[i]->info.id);
+        printf("%s", path[i]->info.title);
+    }
+    free(path);
 }
 
 CommandResult cmdPageView(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
 
-    TreeAddress p = getTreeAddress(journal->pages, id);
+    TreeAddress p = findPage(journal, pageId);
     if (!p) {
-        printf("Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
+        printf("Halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
     }
 
     printf("[P%d] %s\n", p->info.id, p->info.title);
+    if (p->parent) {
+        printf("Parent: P%d\n", p->parent->info.id);
+    } else {
+        printf("Parent: -\n");
+    }
 
-    printf("Parent: P%d\n", p->parent->info.id);
-    
-    int depth = depthTree(p);
-    TreeAddress *loc = getPathFromRoot(p, depth);
-    printf("Lokasi: %s", loc[0]->info.title);
-    for (int i = 1; i <= depth; i++) printf(" / %s", loc[i]->info.title);
+    printf("Lokasi: ");
+    printLocation(p, false);
     printf("\n");
 
+    int tagCount = 0;
     printf("Tag: ");
-    // print tags
-    printf("\n");
+    tagForEachOfPage(journal->tags, pageId, printTag, &tagCount);
+    printf("%s\n", tagCount == 0 ? "(kosong)" : "");
 
-    printf("Block:\n");
-    blockForEachInPage(journal->blocks, id, blockPrint, NULL);
+    int blockCount = 0;
+    printf("Blok:");
+    if (blockCountInPage(journal->blocks, pageId) == 0) {
+        printf(" (kosong)\n");
+    } else {
+        printf("\n");
+        blockForEachInPage(journal->blocks, pageId, printBlock, &blockCount);
+    }
 
-    printf("Subhalaman:%s\n", p->child ? "" : "(kosong)");
-    pageForEachInSubtree(journal->pages, id, printSubpage, journal->pages);
+    printf("Subhalaman:");
+    if (!p->child) {
+        printf(" (kosong)\n");
+    } else {
+        printf("\n");
+        for (TreeAddress q = p->child; q; q = q->sibling) {
+            printf("[P%d] %s\n", q->info.id, q->info.title);
+        }
+    }
     return COMMAND_NO_CHANGE;
 }
 
-static void printTree(int id, int depth, void *context) {
-    PageStore *store = (PageStore*)context;
-    printf("%*s[%d] %s\n", depth*2, "", id, pageGetTitle(store, id));
+static void printTreeNode(int pageId, int depth, void *context) {
+    const PageStore *store = context;
+    printf("%*s[P%d] %s\n", depth * 2, "", pageId, pageGetTitle(store, pageId));
 }
 
 CommandResult cmdTree(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
+
+    if (!findPage(journal, pageId)) {
+        printf("Halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
     }
 
-    TreeAddress p = getTreeAddress(pageStoreTree(journal->pages), id);
-    if (!p) {
-        printf("Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
-    }
-
-    pageForEachInSubtree(journal->pages, id, printTree, journal->pages);
+    pageForEachInSubtree(journal->pages, pageId, printTreeNode, journal->pages);
     return COMMAND_NO_CHANGE;
 }
 
 CommandResult cmdPath(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
 
-    TreeAddress p = getTreeAddress(pageStoreTree(journal->pages), id);
+    TreeAddress p = findPage(journal, pageId);
     if (!p) {
-        printf("Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
+        printf("Halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
     }
 
-    int depth = depthTree(p);
-    TreeAddress *path = getPathFromRoot(p, depth);
-    printf("P%d %s", path[0]->info.id, path[0]->info.title);
-    for (int i = 1; i <= depth; i++) printf(" / P%d %s", path[i]->info.id, path[i]->info.title);
+    printLocation(p, true);
     printf("\n");
     return COMMAND_NO_CHANGE;
 }
 
-struct StatContext {
-    int bs;
-    int cls;
-    int done;
-};
-
-static void countBlocks(const Block *block, int position, void *context) {
+static void countBlock(const Block *block, int position, void *context) {
     (void)position;
-    struct StatContext *s = (struct StatContext*)context;
-    s->bs++;
-    if (block->type) {
-        s->cls++;
-        if (block->checked) s->done++;
+    PageStats *stats = context;
+    stats->blocks++;
+    if (block->type == BLOCK_CHECK) {
+        stats->checklists++;
+        if (block->checked) stats->done++;
     }
 }
 
-static void statsRecv(const BlockStore *store, const TreeAddress p, int *ps, struct StatContext *s) {
-    if (!p) return;
-    *ps += 1;
-    blockForEachInPage(store, p->info.id, countBlocks, s);
-    for (TreeAddress q = p->child; q; q = q->sibling) {
-        statsRecv(store, q, ps, s);
-    }
+static void countPage(int pageId, int depth, void *context) {
+    (void)depth;
+    StatsContext *ctx = context;
+    if (pageId == ROOT_PAGE_ID) return;
+
+    ctx->stats->pages++;
+    blockForEachInPage(ctx->journal->blocks, pageId, countBlock, ctx->stats);
+}
+
+static PageStats collectStats(Journal *journal, int pageId) {
+    PageStats stats = {0, 0, 0, 0};
+    StatsContext ctx = {journal, &stats};
+    pageForEachInSubtree(journal->pages, pageId, countPage, &ctx);
+    return stats;
 }
 
 CommandResult cmdPageStats(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
+
+    if (!findPage(journal, pageId)) {
+        printf("Halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
     }
 
-    TreeAddress p = getTreeAddress(pageStoreTree(journal->pages), id);
-    if (!p) {
-        printf("Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
-    }
-
-    int ps = (id!=0)-1;
-    struct StatContext s = {
-        .bs   = 0,
-        .cls  = 0,
-        .done = 0
-    };
-    statsRecv(journal->blocks, p, &ps, &s);
-    printf("Halaman: %d\n", ps);
-    printf("Blok: %d\n", s.bs);
-    printf("Checklist: %d; selesai: %d\n", s.cls, s.done);
-    printf("Kedalaman: %d\n", treeDepth(p));
+    PageStats stats = collectStats(journal, pageId);
+    printf("Halaman: %d\n", stats.pages);
+    printf("Blok: %d\n", stats.blocks);
+    printf("Checklist: %d; selesai: %d\n", stats.checklists, stats.done);
+    printf("Kedalaman: %d\n", pageSubtreeDepth(journal->pages, pageId));
     return COMMAND_NO_CHANGE;
 }
 
 CommandResult cmdPageMove(Journal *journal) {
-    // TODO: Minta ID halaman lalu ID parent baru. Tolak P0, parent yang tidak ada, dan siklus.
-    // COMMAND_CHANGED bila berhasil.
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
 
-    if (!id) {
-        printf("Halaman P0 tidak boleh dipindahkan.\n");
-        return COMMAND_QUIT;
+    if (pageId == ROOT_PAGE_ID) {
+        printf("Pemindahan gagal: P0 (Workspace) tidak dapat dipindahkan.\n");
+        return COMMAND_NO_CHANGE;
     }
-
-    TreeAddress p = getTreeAddress(pageStoreTree(journal->pages), id);
-    if (!p) {
-        printf("Halaman tidak berhasil dipindahkan: Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
-    }
-
-    int new_parent_id;
-    if (new_parent_id == id) {
-        printf("ID parent baru tidak boleh sama dengan ID halaman.\n");
-        return COMMAND_QUIT;
-    }
-    InputStatus is1 = inputReadId("Masukkan ID Halaman:", ID_PAGE, &new_parent_id);
-    char *msg1 = inputStatusMessage(is1);
-    if (is1) {
-        print(msg1);
-        return COMMAND_QUIT;
-    }
-
-    p = getTreeAddress(pageStoreTree(journal->pages), new_parent_id);
-    if (!p) {
-        printf("Halaman P%d tidak berhasil dipindahkan: halaman parent baru P%d tidak ditemukan.\n", id, new_parent_id);
-        return COMMAND_QUIT;
-    }
-
-    switch (pageMove(journal->pages, id, new_parent_id)) {
-        case STATUS_OK:
-            printf("Halaman P%d berhasil dipindahkan.\n", id);
-            return COMMAND_CHANGED;
-
-        case STATUS_NOT_FOUND:
-            return COMMAND_QUIT;
-        
-        case STATUS_CYCLE:
-            printf("Halaman P%d tidak berhasil dipindahkan: parent baru adalah subhalaman P%d.\n", id, id);
-            return COMMAND_QUIT;
-    }
-}
-
-static void deletePageRecv(Journal *journal, const TreeAddress p) {
-    if (!p) return;
-    blockRemovePage(journal->blocks, p->info.id);
-    tagRemovePage(journal->tags, p->info.id);
-    for (TreeAddress q = p->child; q; q = q->sibling) {
-        deletePageRecv(journal, q);
-    }
-}
-
-CommandResult cmdPageDelete(Journal *journal) {
-    int id;
-    InputStatus is = inputReadId("Masukkan ID Halaman:", ID_PAGE, &id);
-    char *msg = inputStatusMessage(is);
-    if (is) {
-        print(msg);
-        return COMMAND_QUIT;
-    }
-
-    if (!id) {
-        printf("Halaman P0 tidak boleh dihapus.\n");
-        return COMMAND_QUIT;
-    }
-
-    TreeAddress p = getTreeAddress(pageStoreTree(journal->pages), id);
-    if (!p) {
-        printf("Halaman P%d tidak ditemukan.\n", id);
-        return COMMAND_QUIT;
-    }
-
-    int ps = 0;
-    struct StatContext s = {
-        .bs   = 0,
-        .cls  = 0,
-        .done = 0
-    };
-    statsRecv(journal->blocks, p, &ps, &s);
-    char prompt[128];
-    snprintf(prompt, 128, "Hapus P%d dan subhalamannya: %d halaman dan %d blok? (Y/N)", id, ps, s.bs);
-    if (!inputConfirm(prompt)) {
-        printf("Halaman P%d dan subhalamannya batal dihapus.\n", id);
+    if (!pageExists(journal->pages, pageId)) {
+        printf("Pemindahan gagal: halaman P%d tidak ditemukan.\n", pageId);
         return COMMAND_NO_CHANGE;
     }
 
-    deletePageRecv(journal, p);
-    switch (pageDeleteSubtree(journal->pages, id)) {
-        case STATUS_OK:
-            printf("Halaman P%d dan subhalamannya berhasil dihapus.\n", id);
-            return COMMAND_CHANGED;
+    int newParentId;
+    if (!readPageId("Masukkan ID parent baru:", &newParentId)) return COMMAND_NO_CHANGE;
 
-        case STATUS_NOT_FOUND:
-            return COMMAND_QUIT;
-        
-        case STATUS_NOT_ALLOWED:
-            printf("Halaman P0 tidak boleh dihapus.\n");
-            return COMMAND_QUIT;
+    if (!findPage(journal, newParentId)) {
+        printf("Pemindahan gagal: parent P%d tidak ditemukan.\n", newParentId);
+        return COMMAND_NO_CHANGE;
     }
+
+    switch (pageMove(journal->pages, pageId, newParentId)) {
+        case STATUS_OK:
+            printf("P%d berhasil dipindahkan ke P%d.\n", pageId, newParentId);
+            return COMMAND_CHANGED;
+        case STATUS_CYCLE:
+            if (newParentId == pageId) {
+                printf("Pemindahan gagal: halaman tidak dapat dipindahkan ke dirinya sendiri.\n");
+            } else {
+                printf("Pemindahan gagal: P%d berada di dalam subtree P%d.\n", newParentId, pageId);
+            }
+            return COMMAND_NO_CHANGE;
+        default:
+            printf("Pemindahan gagal.\n");
+            return COMMAND_NO_CHANGE;
+    }
+}
+
+static void removeRelations(int pageId, int depth, void *context) {
+    (void)depth;
+    Journal *journal = context;
+    blockRemovePage(journal->blocks, pageId);
+    linkRemovePage(journal->links, pageId);
+    tagRemovePage(journal->tags, pageId);
+}
+
+CommandResult cmdPageDelete(Journal *journal) {
+    int pageId;
+    if (!readPageId("Masukkan ID halaman:", &pageId)) return COMMAND_NO_CHANGE;
+
+    if (pageId == ROOT_PAGE_ID) {
+        printf("Penghapusan gagal: P0 (Workspace) tidak dapat dihapus.\n");
+        return COMMAND_NO_CHANGE;
+    }
+    if (!pageExists(journal->pages, pageId)) {
+        printf("Penghapusan gagal: halaman P%d tidak ditemukan.\n", pageId);
+        return COMMAND_NO_CHANGE;
+    }
+
+    PageStats stats = collectStats(journal, pageId);
+    char prompt[128];
+    snprintf(prompt, sizeof(prompt), "Hapus P%d dan subhalamannya: %d halaman, %d blok? (Y/N)", pageId,
+             stats.pages, stats.blocks);
+    if (!inputConfirm(prompt)) {
+        printf("Penghapusan dibatalkan.\n");
+        return COMMAND_NO_CHANGE;
+    }
+
+    pageForEachInSubtree(journal->pages, pageId, removeRelations, journal);
+    pageDeleteSubtree(journal->pages, pageId);
+    printf("%d halaman dan %d blok berhasil dihapus.\n", stats.pages, stats.blocks);
+    return COMMAND_CHANGED;
 }
