@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+#include "utils/str.h"
 
 #include "adt/tree.h"
 #include "core/status.h"
@@ -52,7 +52,7 @@ int main(void)
     Tree t = treeMake();
     check("treeMake", t != NULL);
     check("root id 0 dan title Workspace",
-          t->info.id == 0 && strcmp(t->info.title, "Workspace") == 0);
+          t->info.id == 0 && strEquals(t->info.title, "Workspace"));
     check("root tidak punya parent, sibling, child",
           t->parent == NULL && t->sibling == NULL && t->child == NULL);
 
@@ -81,7 +81,7 @@ int main(void)
     free(dup2.title);
     check("tree tidak berubah setelah addPage gagal",
           getTreeAddress(t, 1) != NULL &&
-              strcmp(getTreeAddress(t, 1)->info.title, "A") == 0 &&
+              strEquals(getTreeAddress(t, 1)->info.title, "A") &&
               getTreeAddress(t, 2)->child == NULL);
 
     TreeAddress a = getTreeAddress(t, 1);
@@ -98,7 +98,7 @@ int main(void)
     }
 
     check("pageMake menduplikasi title",
-          strcmp(a1a->info.title, "A1a") == 0);
+          strEquals(a1a->info.title, "A1a"));
     check("link parent benar",
           a->parent == t && b->parent == t && a1->parent == a &&
               a2->parent == a && a1a->parent == a1);
@@ -147,9 +147,9 @@ int main(void)
 
     // Test setPageTitle
     setPageTitle(&b->info, "Bee");
-    check("setPageTitle mengubah title", strcmp(b->info.title, "Bee") == 0);
+    check("setPageTitle mengubah title", strEquals(b->info.title, "Bee"));
     setPageTitle(&b->info, "B");
-    check("setPageTitle kembali ke B", strcmp(b->info.title, "B") == 0);
+    check("setPageTitle kembali ke B", strEquals(b->info.title, "B"));
 
     // Test treeForEach (pre-order + depth)
     TestContext ctx;
