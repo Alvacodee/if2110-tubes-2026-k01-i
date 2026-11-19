@@ -12,7 +12,7 @@
 CommandResult cmdSave(Journal *journal) {
     Word folder;
     char error[STORAGE_ERROR_SIZE];
-    InputStatus status = inputReadText("Masukkan folder penyimpanan: ", &folder);
+    InputStatus status = inputReadText("Masukkan folder penyimpanan:", &folder);
     if(status != INPUT_OK){
         printf("%s\n", inputStatusMessage(status));
         return COMMAND_NO_CHANGE;

@@ -29,12 +29,12 @@ static void processPage(int pageId, int depth, void *context){
 
 CommandResult cmdSearch(Journal *journal) {
     Word input;
-    InputStatus status = inputReadText("Masukkan kata pencarian: ", &input);
+    InputStatus status = inputReadText("Masukkan kata pencarian:", &input);
     if(status == INPUT_OK){
         SearchCtx data = {journal->pages, input.text, 0};
         pageForEach(journal->pages, processPage, &data);
         if(data.found == 0){
-            printf("Halaman tidak ditemukan\n");
+            printf("Halaman tidak ditemukan.\n");
         }
     }
     else{
@@ -103,7 +103,7 @@ static void sortPages(int *ids, int count, const PageStore *store, bool sortByTi
 
 CommandResult cmdPages(Journal *journal) {
     Word inputTipe;
-    InputStatus status = inputReadText("Urutkan berdasarkan (ID/TITLE): ", &inputTipe);
+    InputStatus status = inputReadText("Urutkan berdasarkan (ID/TITLE):", &inputTipe);
     if(status == INPUT_OK){
         if(!strEqualsIgnoreCase(inputTipe.text, "ID") && !strEqualsIgnoreCase(inputTipe.text, "TITLE")){
             status = INPUT_INVALID;
@@ -111,7 +111,7 @@ CommandResult cmdPages(Journal *journal) {
     }
     if (status == INPUT_OK){
         Word inputArah;
-        InputStatus status = inputReadText("Urutan (ASC/DESC): ", &inputArah);
+        InputStatus status = inputReadText("Urutan (ASC/DESC):", &inputArah);
         if(status == INPUT_OK){
             if(!strEqualsIgnoreCase(inputArah.text, "ASC") && !strEqualsIgnoreCase(inputArah.text, "DESC")){
                 status = INPUT_INVALID;

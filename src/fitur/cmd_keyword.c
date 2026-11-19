@@ -64,7 +64,7 @@ CommandResult cmdKeywords(Journal *journal) {
     }
 
     int pageId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman:\n", ID_PAGE, &pageId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman:", ID_PAGE, &pageId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -77,7 +77,7 @@ CommandResult cmdKeywords(Journal *journal) {
     }
 
     int limit = 0;
-    inStatus = inputReadInt("Jumlah kata:\n", &limit);
+    inStatus = inputReadInt("Jumlah kata:", &limit);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;

@@ -38,7 +38,7 @@ CommandResult cmdLink(Journal *journal) {
     }
 
     int sourceId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:\n", ID_PAGE, &sourceId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:", ID_PAGE, &sourceId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -55,7 +55,7 @@ CommandResult cmdLink(Journal *journal) {
     }
 
     int targetId = -1;
-    inStatus = inputReadId("Masukkan ID halaman tujuan:\n", ID_PAGE, &targetId);
+    inStatus = inputReadId("Masukkan ID halaman tujuan:", ID_PAGE, &targetId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -94,7 +94,7 @@ CommandResult cmdUnlink(Journal *journal) {
     }
 
     int sourceId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:\n", ID_PAGE, &sourceId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:", ID_PAGE, &sourceId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -111,7 +111,7 @@ CommandResult cmdUnlink(Journal *journal) {
     }
 
     int targetId = -1;
-    inStatus = inputReadId("Masukkan ID halaman tujuan:\n", ID_PAGE, &targetId);
+    inStatus = inputReadId("Masukkan ID halaman tujuan:", ID_PAGE, &targetId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -147,7 +147,7 @@ CommandResult cmdLinks(Journal *journal) {
     }
 
     int pageId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman:\n", ID_PAGE, &pageId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman:", ID_PAGE, &pageId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -180,7 +180,7 @@ CommandResult cmdBacklinks(Journal *journal) {
     }
 
     int pageId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman:\n", ID_PAGE, &pageId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman:", ID_PAGE, &pageId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -213,7 +213,7 @@ CommandResult cmdLinkPath(Journal *journal) {
     }
 
     int sourceId = -1;
-    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:\n", ID_PAGE, &sourceId);
+    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:", ID_PAGE, &sourceId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
@@ -230,7 +230,7 @@ CommandResult cmdLinkPath(Journal *journal) {
     }
 
     int targetId = -1;
-    inStatus = inputReadId("Masukkan ID halaman tujuan:\n", ID_PAGE, &targetId);
+    inStatus = inputReadId("Masukkan ID halaman tujuan:", ID_PAGE, &targetId);
     if (inStatus != INPUT_OK) {
         printf("%s\n", inputStatusMessage(inStatus));
         return COMMAND_NO_CHANGE;
