@@ -35,8 +35,20 @@ void tagRemovePage(TagStore *store, int pageId);
 
 Status tagDelete(TagStore *store, int tagId);
 Status tagDetach(TagStore *store, int pageId, int tagId);
+
+// NULL kalau tag tidak ada
 const char *tagGetName(const TagStore *store, int tagId);
+
+// 0 kalau tag tidak ada
 int tagCountPages(const TagStore *store, int tagId);
+
+// Halaman pemakai tagId, urut ID halaman menaik
 void tagForEachPageOfTag(const TagStore *store, int tagId, TagRelationVisitor visitor, void *context);
+
+// Katalog urut nama (TAGLIST)
+void tagForEachByName(const TagStore *store, TagVisitor visitor, void *context);
+
+// Nama hanya huruf kecil, angka, '_', dan '-', tidak kosong
+bool tagIsValidName(const char *name);
 
 #endif
