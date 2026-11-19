@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "adt/tree.h"
 #include "core/status.h"
 
 typedef struct PageStore PageStore;
@@ -22,7 +23,7 @@ bool pageExists(const PageStore *store, int pageId);
 // "Workspace" untuk P0, NULL kalau halaman tidak ada
 const char *pageGetTitle(const PageStore *store, int pageId);
 
-// -1 kalau halaman tidak ada
+// -1 kalau halaman tidak ada atau P0
 int pageGetParent(const PageStore *store, int pageId);
 
 // Untuk PAGEADD dan LOAD. Parent harus P0 atau halaman yang sudah ada, judul tidak kosong.
@@ -35,6 +36,9 @@ void pageForEach(const PageStore *store, PageVisitor visitor, void *context);
 Status pageForEachInSubtree(const PageStore *store, int pageId, PageVisitor visitor, void *context);
 
 // Untuk WP2, boleh diubah
+
+// Akar tree (P0), dipakai cmd_page untuk lokasi dan subhalaman
+TreeAddress pageStoreTree(const PageStore *store);
 
 Status pageSetTitle(PageStore *store, int pageId, const char *title);
 Status pageMove(PageStore *store, int pageId, int newParentId);
