@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "adt/id.h"
 #include "core/link.h"
@@ -207,8 +208,72 @@ CommandResult cmdBacklinks(Journal *journal) {
 }
 
 CommandResult cmdLinkPath(Journal *journal) {
-    // TODO: B05: BFS mengikuti arah link, tampilkan jalur dan panjangnya, atau pesan kalau tidak ada.
-    (void)journal;
-    printf("Perintah LINKPATH belum diimplementasikan.\n");
+    if (journal == NULL || journal->pages == NULL || journal->links == NULL) {
+        return COMMAND_NO_CHANGE;
+    }
+
+    int sourceId = -1;
+    InputStatus inStatus = inputReadId("Masukkan ID halaman sumber:\n", ID_PAGE, &sourceId);
+    if (inStatus != INPUT_OK) {
+        printf("%s\n", inputStatusMessage(inStatus));
+        return COMMAND_NO_CHANGE;
+    }
+    if (sourceId == ROOT_PAGE_ID) {
+        printf("Linkpath gagal: P0 tidak dapat menjadi bagian dari link.\n");
+        return COMMAND_NO_CHANGE;
+    }
+    if (!pageExists(journal->pages, sourceId)) {
+        char idText[ID_TEXT_SIZE];
+        formatPageId(sourceId, idText);
+        printf("Linkpath gagal: halaman %s tidak ditemukan.\n", idText);
+        return COMMAND_NO_CHANGE;
+    }
+
+    int targetId = -1;
+    inStatus = inputReadId("Masukkan ID halaman tujuan:\n", ID_PAGE, &targetId);
+    if (inStatus != INPUT_OK) {
+        printf("%s\n", inputStatusMessage(inStatus));
+        return COMMAND_NO_CHANGE;
+    }
+    if (targetId == ROOT_PAGE_ID) {
+        printf("Linkpath gagal: P0 tidak dapat menjadi bagian dari link.\n");
+        return COMMAND_NO_CHANGE;
+    }
+    if (!pageExists(journal->pages, targetId)) {
+        char idText[ID_TEXT_SIZE];
+        formatPageId(targetId, idText);
+        printf("Linkpath gagal: halaman %s tidak ditemukan.\n", idText);
+        return COMMAND_NO_CHANGE;
+    }
+
+    int *path = NULL;
+    int pageCount = linkShortestPath(journal->links, sourceId, targetId, &path);
+    if (pageCount <= 0 || path == NULL) {
+        char srcText[ID_TEXT_SIZE];
+        char dstText[ID_TEXT_SIZE];
+        formatPageId(sourceId, srcText);
+        formatPageId(targetId, dstText);
+        printf("Tidak ada jalur link dari %s ke %s.\n", srcText, dstText);
+        free(path);
+        return COMMAND_NO_CHANGE;
+    }
+
+    for (int i = 0; i < pageCount; i++) {
+        if (i > 0) {
+            printf(" -> ");
+        }
+        char idText[ID_TEXT_SIZE];
+        formatPageId(path[i], idText);
+        const char *title = pageGetTitle(journal->pages, path[i]);
+        if (title != NULL) {
+            printf("%s %s", idText, title);
+        } else {
+            printf("%s", idText);
+        }
+    }
+    printf("\n");
+    printf("Panjang: %d link\n", pageCount - 1);
+
+    free(path);
     return COMMAND_NO_CHANGE;
 }
