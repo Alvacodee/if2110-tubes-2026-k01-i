@@ -54,10 +54,10 @@ void takeInfoBlock(const Block *block, int position, void *context){
     FILE *file = (FILE *)context;
     const char *type;
     if(block->type == BLOCK_TEXT){
-        type = "text";
+        type = "TEXT";
     }
     else{
-        type = "check";
+        type = "CHECK";
     }
     fprintf(file,"B%d,P%d,%d,%s,",block->id, block->pageId, position, type);
     csvWrite(file, block->text);
@@ -172,11 +172,11 @@ bool loadWorkspace(Journal *journal, const char *path){
 
 
 bool parseBlockType(const char *text, BlockType *type){
-    if(strEquals(text, "text")){
+    if(strEquals(text, "TEXT")){
         *type  = BLOCK_TEXT;
         return true;
     }
-    if(strEquals(text, "check")){
+    if(strEquals(text, "CHECK")){
         *type = BLOCK_CHECK;
         return true;
     }
@@ -426,11 +426,11 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
     char path[512];
     bool success = true;
     if (stat(folder, &info) != 0 || !S_ISDIR(info.st_mode)) {
-        strCopy(error, STORAGE_ERROR_SIZE, "Folder tidak ditemukan.");
+        strCopy(error, STORAGE_ERROR_SIZE, "folder tidak ditemukan.");
         return false;
     }
     if (journalInit(out) != STATUS_OK) {
-        strCopy(error, STORAGE_ERROR_SIZE, "Memori tidak cukup.");
+        strCopy(error, STORAGE_ERROR_SIZE, "memori tidak cukup.");
         return false;
     }
     int n = snprintf(path, sizeof(path), "%s/workspace.csv", folder);
@@ -439,7 +439,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
         return false;
     }
     if(!loadWorkspace(out, path)){
-        strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca workspace.csv\n");
+        strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca workspace.csv.");
         success = false;
     }
     if(success){
@@ -449,7 +449,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
             return false;
         }
         if(!loadPages(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca pages.csv\n");
+            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca pages.csv.");
             success = false;
         }
     }
@@ -460,7 +460,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
             return false;
         }
         if(!loadBlocks(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca blocks.csv\n");
+            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca blocks.csv.");
             success = false;
         }
     }
@@ -471,7 +471,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
             return false;
         }
         if(!loadLinks(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca links.csv\n");
+            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca links.csv.");
             success = false;
         }
     }
@@ -482,7 +482,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
             return false;
         }
         if(!loadTags(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca tags.csv\n");
+            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca tags.csv.");
             success = false;
         }
     }
@@ -493,7 +493,7 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
             return false;
         }
         if(!loadPageTags(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"Gagal membaca page_tags.csv\n");
+            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca page_tags.csv.");
             success = false;
         }
     }
