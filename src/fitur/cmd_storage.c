@@ -1,20 +1,59 @@
 // BELUM DIIMPLEMENTASIKAN: skeleton. Wajib diisi PIC WP6 (Samantha).
 #include "fitur/cmd_storage.h"
+#include "io/input.h"
+#include "io/storage.h"
+#include "core/page.h"
+#include "core/block.h"
+#include "core/block.h"
+#include "core/journal.h"
 
 #include <stdio.h>
 
 CommandResult cmdSave(Journal *journal) {
-    // TODO: Panggil storageSave. Bila berhasil set journal->dirty = false. Kembalikan COMMAND_NO_CHANGE.
-    (void)journal;
-    printf("Perintah SAVE belum diimplementasikan.\n");
+    Word folder;
+    char error[STORAGE_ERROR_SIZE];
+    InputStatus status = inputReadText("Masukkan folder penyimpanan: ", &folder);
+    if(status != INPUT_OK){
+        printf("%s\n", inputStatusMessage(status));
+        return COMMAND_NO_CHANGE;
+    }
+    if(storageSave(journal, folder.text, error)){
+        journal->dirty = false;
+        printf("Penyimpanan berhasil dilakukan!\n"); 
+    }
+    else{
+        printf("Penyimpanan gagal dilakukan: %s\n", error);
+    }
     return COMMAND_NO_CHANGE;
 }
 
 CommandResult cmdLoad(Journal *journal) {
-    // TODO: storageLoad ke Journal sementara, tampilkan ringkasan, minta konfirmasi Y/N.
-    // Y: journalReplace; N atau gagal: journalDestroy jurnal sementara. Kembalikan COMMAND_NO_CHANGE.
-    (void)journal;
-    printf("Perintah LOAD belum diimplementasikan.\n");
+    Word folder;
+    char error[STORAGE_ERROR_SIZE];
+    Journal temporary;
+    InputStatus status = inputReadText("Masukkan konfigurasi: ", &folder);
+    if(status != INPUT_OK){
+        printf("%s\n", inputStatusMessage(status));
+        return COMMAND_NO_CHANGE;
+    }
+    if(!storageLoad(folder.text, &temporary, error)){
+        printf("Pemuatan gagal: %s\n", error);
+        printf("Jurnal saat ini tetap digunakan.\n");
+        return COMMAND_NO_CHANGE;
+    }
+    printf("Konfigurasi berhasil dibaca: :\n");
+    printf("%d halaman, ", pageStoreCount(temporary.pages));
+    printf("%d blok, ", blockStoreCount(temporary.blocks));
+    printf("%d tag.", tagStoreCount(temporary.tags));
+    if(inputConfirm("Ganti jurnal saat ini? (Y/N)")){
+        journalReplace(journal, &temporary);
+        journal->dirty = false;
+        printf("Jurnal berhasil dimuat.");
+    }
+    else{
+        journalDestroy(&temporary);
+        printf("Jurnal baru batal dimuat.");
+    }
     return COMMAND_NO_CHANGE;
 }
 
