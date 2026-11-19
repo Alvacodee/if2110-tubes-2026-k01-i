@@ -1,69 +1,90 @@
-// BELUM DIIMPLEMENTASIKAN: skeleton. Wajib diisi PIC WP4 (Chatima).
-#include "core/link.h"
-
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include "core/link.h"
+#include "adt/graph.h"
+#include "adt/id.h"
+// Include queue kalau mau implementasi BFS.
 
 struct LinkGraph {
-    int count; // TODO: ganti dengan ADT Graph dari header/adt/graph.h
+    Graph *graph;
 };
 
+//Include struct dan static BFS di sini nanti.
+
 LinkGraph *linkGraphCreate(void) {
-    LinkGraph *graph = malloc(sizeof(LinkGraph));
-    if (graph != NULL) {
-        graph->count = 0;
+    LinkGraph *lg = malloc(sizeof(LinkGraph));
+    if (lg == NULL) {
+        return NULL;
     }
-    return graph;
+    lg->graph = graphCreate();
+    if (lg->graph == NULL) {
+        free(lg);
+        return NULL;
+    }
+    return lg;
 }
 
 void linkGraphDestroy(LinkGraph *graph) {
-    // TODO: bebaskan seluruh simpul dan sisi
+    if (graph == NULL) {
+        return;
+    }
+    graphDestroy(graph->graph);
     free(graph);
 }
 
 Status linkAdd(LinkGraph *graph, int sourceId, int targetId) {
-    // TODO: tolak link ke diri sendiri (STATUS_NOT_ALLOWED) dan link yang sudah ada (STATUS_DUPLICATE)
-    (void)graph;
-    (void)sourceId;
-    (void)targetId;
-    return STATUS_NOT_FOUND;
+    if (graph == NULL || sourceId < 0 || targetId < 0) {
+        return STATUS_INVALID;
+    }
+    if (sourceId == ROOT_PAGE_ID || targetId == ROOT_PAGE_ID || sourceId == targetId) {
+        return STATUS_NOT_ALLOWED;
+    }
+    if (graphHasEdge(graph->graph, sourceId, targetId)) {
+        return STATUS_DUPLICATE;
+    }
+    if (!graphAddEdge(graph->graph, sourceId, targetId)) {
+        return STATUS_NO_MEMORY;
+    }
+    return STATUS_OK;
 }
 
 void linkForEach(const LinkGraph *graph, LinkVisitor visitor, void *context) {
-    // TODO
-    (void)graph;
-    (void)visitor;
-    (void)context;
+    if (graph == NULL) {
+        return;
+    }
+    graphForEachEdge(graph->graph, visitor, context);
 }
 
 void linkRemovePage(LinkGraph *graph, int pageId) {
-    // TODO: hapus semua link dari dan ke pageId
-    (void)graph;
-    (void)pageId;
+    if (graph == NULL) {
+        return;
+    }
+    graphRemoveVertex(graph->graph, pageId);
 }
 
 Status linkRemove(LinkGraph *graph, int sourceId, int targetId) {
-    // TODO
-    (void)graph;
-    (void)sourceId;
-    (void)targetId;
-    return STATUS_NOT_FOUND;
+    if (graph == NULL) {
+        return STATUS_INVALID;
+    }
+    if (!graphRemoveEdge(graph->graph, sourceId, targetId)) {
+        return STATUS_NOT_FOUND;
+    }
+    return STATUS_OK;
 }
 
 void linkForEachTarget(const LinkGraph *graph, int sourceId, LinkPageVisitor visitor, void *context) {
-    // TODO: urut ID menaik
-    (void)graph;
-    (void)sourceId;
-    (void)visitor;
-    (void)context;
+    if (graph == NULL) {
+        return;
+    }
+    graphForEachNeighbor(graph->graph, sourceId, visitor, context);
 }
 
 void linkForEachSource(const LinkGraph *graph, int targetId, LinkPageVisitor visitor, void *context) {
-    // TODO: urut ID menaik
-    (void)graph;
-    (void)targetId;
-    (void)visitor;
-    (void)context;
+    if (graph == NULL) {
+        return;
+    }
+    graphForEachIncoming(graph->graph, targetId, visitor, context);
 }
 
 int linkShortestPath(const LinkGraph *graph, int sourceId, int targetId, int **path) {
