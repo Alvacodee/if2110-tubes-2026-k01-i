@@ -6,6 +6,8 @@
 
 static CharMachine stdinMachine;
 static bool stdinStarted = false;
+static const char *promptColor = "";
+static const char *promptReset = "";
 
 static bool hasNewline(const Word *word) {
     for (size_t i = 0; i < word->length; i++) {
@@ -14,6 +16,11 @@ static bool hasNewline(const Word *word) {
         }
     }
     return false;
+}
+
+void inputSetPromptColor(const char *color, const char *reset) {
+    promptColor = color != NULL ? color : "";
+    promptReset = reset != NULL ? reset : "";
 }
 
 InputStatus inputReadText(const char *prompt, Word *out) {
@@ -25,7 +32,7 @@ InputStatus inputReadText(const char *prompt, Word *out) {
     if (prompt != NULL) {
         printf("%s\n", prompt);
     }
-    printf(">>> ");
+    printf("%s>>> %s", promptColor, promptReset);
     fflush(stdout);
 
     if (!wordReadUntil(&stdinMachine, out, ";")) {
