@@ -1,4 +1,3 @@
-
 #include "io/storage.h"
 
 #include <sys/stat.h>
@@ -125,51 +124,48 @@ bool saveRelation( const Journal *journal, char *path){
 }
 
 //HELPER LOAD
-bool loadWorkspace(Journal *journal, const char *path){
-    FILE *file = fopen(path, "r");
-    if(file == NULL){
-        return false;
-    }
+typedef struct {
+    FILE *file;
     CharMachine machine;
-    charMachineStart(&machine, file);
-    charMachineAdv(&machine);
-    
     CsvRecord record;
-    if(csvRead(&machine, &record) != CSV_READ_OK){
-        fclose(file);
-        return false;
-    }
-    if(csvRead(&machine, &record) != CSV_READ_OK){
-        fclose(file);
-        return false;
-    }
-    if(record.count != 4){
-        fclose(file);
-        return false;
-    }
+    int line;
+    const char *name;
+} CsvReader;
 
-    int version;
-    if(!strParseInt(record.fields[0].text, &version) || version !=1){
-        fclose(file);
+static bool openCsv(CsvReader *reader, const char *path, const char *name, int columns, char *error){
+    reader->name = name;
+    reader->line = 1;
+    reader->file = fopen(path, "r");
+    if(reader->file == NULL){
+        snprintf(error, STORAGE_ERROR_SIZE, "%s tidak ditemukan.", name);
         return false;
     }
-    if(!strParseInt(record.fields[1].text, &journal->nextPageId)||
-     !strParseInt(record.fields[2].text, &journal->nextBlockId) ||
-     !strParseInt(record.fields[3].text,&journal->nextTagId )){
-        fclose(file);
+    charMachineStart(&reader->machine, reader->file);
+    charMachineAdv(&reader->machine);
+    if(csvRead(&reader->machine, &reader->record) != CSV_READ_OK || reader->record.count != columns){
+        snprintf(error, STORAGE_ERROR_SIZE, "header %s tidak valid.", name);
+        fclose(reader->file);
         return false;
-     }
-     fclose(file);
-     return true;
+    }
+    return true;
 }
- bool parseId(const char *text, char prefix, int *id){ //jg dipake buat parse block id. nanti ganti nama fungsi
+
+static CsvReadStatus nextRecord(CsvReader *reader){
+    reader->line++;
+    return csvRead(&reader->machine, &reader->record);
+}
+
+static bool invalidLine(const CsvReader *reader, char *error){
+    snprintf(error, STORAGE_ERROR_SIZE, "baris %d pada %s tidak valid.", reader->line, reader->name);
+    return false;
+}
+
+bool parseId(const char *text, char prefix, int *id){
     if(text[0]!= prefix){
         return false;
     }
     return strParseInt(text+1, id) && *id >=0;
-
 }
-
 
 bool parseBlockType(const char *text, BlockType *type){
     if(strEquals(text, "TEXT")){
@@ -182,249 +178,381 @@ bool parseBlockType(const char *text, BlockType *type){
     }
     return false;
 }
-bool loadPages(Journal *journal, const char *path){
-    bool success = true;
-    bool ulang = true;
-    while(success && ulang){
-        FILE *file = fopen(path, "r");
-        if(file == NULL){
-            return false;
-        }
-        CharMachine machine;
-        charMachineStart(&machine, file);
-        charMachineAdv(&machine);
-    
-        CsvRecord record;
-        CsvReadStatus status = csvRead(&machine, &record);
-        if(status != CSV_READ_OK || record.count != 3){
-            success = false;
-        }
-        bool added = false;
-        int pending = 0;
-        if(success){
-            status = csvRead(&machine, &record);
-        }
-        while(success && status == CSV_READ_OK){
-            int pageId;
-            int parentId;
-            if(record.count != 3 || !parseId(record.fields[0].text,'P', &pageId)|| !parseId(record.fields[1].text, 'P', &parentId) || pageId == 0){
-                success = false;
-            }
-            else if(!pageExists(journal->pages, pageId)){
-                if(parentId==0 || pageExists(journal->pages, parentId)){
-                    if(pageAdd(journal->pages, pageId, parentId, record.fields[2].text)!= STATUS_OK){
-                        success = false;
-                    }
-                    else{
-                        added = true;
-                    }
-                }
-                else{
-                    pending ++;
-                }
-            }
-            if(success){
-                status = csvRead(&machine, &record);
-            }
-        }
-        if(status == CSV_READ_ERROR){
-            success = false;
-        }
-        if(success && pending > 0 && !added){
-            success = false;
-        }
-        fclose(file);
-        ulang = pending  > 0;  
-    } 
+
+bool loadWorkspace(Journal *journal, const char *path, char *error){
+    CsvReader reader;
+    if(!openCsv(&reader, path, "workspace.csv", 4, error)){
+        return false;
+    }
+
+    bool success = false;
+    int version;
+    CsvRecord *record = &reader.record;
+    if(nextRecord(&reader) != CSV_READ_OK || record->count != 4){
+        snprintf(error, STORAGE_ERROR_SIZE, "workspace.csv harus berisi satu baris data dengan 4 kolom.");
+    }
+    else if(!strParseInt(record->fields[0].text, &version) || version != 1){
+        snprintf(error, STORAGE_ERROR_SIZE, "schema_version pada workspace.csv harus 1.");
+    }
+    else if(!strParseInt(record->fields[1].text, &journal->nextPageId) || journal->nextPageId < 1 ||
+            !strParseInt(record->fields[2].text, &journal->nextBlockId) || journal->nextBlockId < 1 ||
+            !strParseInt(record->fields[3].text, &journal->nextTagId) || journal->nextTagId < 1){
+        snprintf(error, STORAGE_ERROR_SIZE, "counter ID pada workspace.csv tidak valid.");
+    }
+    else if(nextRecord(&reader) != CSV_READ_EOF){
+        snprintf(error, STORAGE_ERROR_SIZE, "workspace.csv harus berisi tepat satu baris data.");
+    }
+    else{
+        success = true;
+    }
+    fclose(reader.file);
     return success;
 }
 
-bool loadBlocks(Journal *journal, const char *path){
-    bool success = true;
-    bool ulang = true;
-    while(success && ulang){
-        FILE *file = fopen(path, "r");
-        if(file == NULL){
+// true kalau pageId muncul sebagai page_id di pages.csv
+static bool pagesFileHasId(const char *path, int pageId){
+    char ignored[STORAGE_ERROR_SIZE];
+    CsvReader reader;
+    if(!openCsv(&reader, path, "pages.csv", 3, ignored)){
+        return false;
+    }
+    bool found = false;
+    int id;
+    while(!found && nextRecord(&reader) == CSV_READ_OK){
+        found = parseId(reader.record.fields[0].text, 'P', &id) && id == pageId;
+    }
+    fclose(reader.file);
+    return found;
+}
+
+// Baris boleh berurutan acak, jadi file dibaca berulang sampai semua parent tersedia
+bool loadPages(Journal *journal, const char *path, char *error){
+    bool firstPass = true;
+    while(true){
+        CsvReader reader;
+        if(!openCsv(&reader, path, "pages.csv", 3, error)){
             return false;
         }
-        CharMachine machine;
-        charMachineStart(&machine, file);
-        charMachineAdv(&machine);
-    
-        CsvRecord record;
-        CsvReadStatus status = csvRead(&machine, &record);
-        if(status!= CSV_READ_OK || record.count != 6){
-            success = false;
-        }
+
+        bool success = true;
         bool added = false;
         int pending = 0;
-        if(success){
-            status = csvRead(&machine, &record);
+        int stuckPage = 0;
+        int stuckParent = 0;
+        CsvReadStatus status;
+        while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
+            CsvRecord *record = &reader.record;
+            int pageId, parentId;
+            if(record->count != 3 || !parseId(record->fields[0].text, 'P', &pageId) ||
+               !parseId(record->fields[1].text, 'P', &parentId) || pageId == 0){
+                success = invalidLine(&reader, error);
+            }
+            else if(pageExists(journal->pages, pageId)){
+                if(firstPass){
+                    snprintf(error, STORAGE_ERROR_SIZE, "halaman P%d pada pages.csv ganda.", pageId);
+                    success = false;
+                }
+            }
+            else if(parentId == 0 || pageExists(journal->pages, parentId)){
+                Status result = pageAdd(journal->pages, pageId, parentId, record->fields[2].text);
+                if(result == STATUS_INVALID){
+                    snprintf(error, STORAGE_ERROR_SIZE, "judul P%d pada pages.csv kosong.", pageId);
+                    success = false;
+                }
+                else if(result != STATUS_OK){
+                    success = invalidLine(&reader, error);
+                }
+                else{
+                    added = true;
+                }
+            }
+            else if(pending++ == 0){
+                stuckPage = pageId;
+                stuckParent = parentId;
+            }
         }
-        while(success && status == CSV_READ_OK){
+        fclose(reader.file);
+
+        if(success && status == CSV_READ_ERROR){
+            success = invalidLine(&reader, error);
+        }
+        if(!success){
+            return false;
+        }
+        if(pending == 0){
+            return true;
+        }
+        if(!added){
+            if(pagesFileHasId(path, stuckParent)){
+                snprintf(error, STORAGE_ERROR_SIZE, "parent P%d dan P%d pada pages.csv membentuk siklus.",
+                         stuckParent, stuckPage);
+            }
+            else{
+                snprintf(error, STORAGE_ERROR_SIZE, "parent P%d pada pages.csv tidak ditemukan.", stuckParent);
+            }
+            return false;
+        }
+        firstPass = false;
+    }
+}
+
+// Blok disisipkan urut posisi per halaman, jadi file dibaca berulang seperti pages.csv
+bool loadBlocks(Journal *journal, const char *path, char *error){
+    bool firstPass = true;
+    while(true){
+        CsvReader reader;
+        if(!openCsv(&reader, path, "blocks.csv", 6, error)){
+            return false;
+        }
+
+        bool success = true;
+        bool added = false;
+        int pending = 0;
+        int stuckPage = 0;
+        CsvReadStatus status;
+        while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
+            CsvRecord *record = &reader.record;
             int blockId, pageId, position, checkVal;
             BlockType type;
-            if(!parseId(record.fields[0].text, 'B', &blockId)||
-            !parseId(record.fields[1].text, 'P', &pageId)||
-            !strParseInt(record.fields[2].text, &position)||
-            !parseBlockType(record.fields[3].text, &type)||
-            !strParseInt(record.fields[5].text, &checkVal)){
+            if(record->count != 6 || !parseId(record->fields[0].text, 'B', &blockId) ||
+               !parseId(record->fields[1].text, 'P', &pageId) || !strParseInt(record->fields[2].text, &position) ||
+               !parseBlockType(record->fields[3].text, &type) || !strParseInt(record->fields[5].text, &checkVal) ||
+               blockId < 1 || position < 1 || checkVal < 0 || checkVal > 1 || (type == BLOCK_TEXT && checkVal == 1)){
+                success = invalidLine(&reader, error);
+            }
+            else if(!pageExists(journal->pages, pageId)){
+                snprintf(error, STORAGE_ERROR_SIZE, "halaman P%d pada blocks.csv tidak ditemukan.", pageId);
                 success = false;
             }
-            else if(blockId<1 || pageId<1 || position<1|| checkVal < 0 || checkVal > 1 ||!pageExists(journal->pages, pageId)){
-                success = false;
+            else if(blockFind(journal->blocks, blockId) != NULL){
+                if(firstPass){
+                    snprintf(error, STORAGE_ERROR_SIZE, "blok B%d pada blocks.csv ganda.", blockId);
+                    success = false;
+                }
             }
-            else if (blockFind(journal->blocks, blockId) == NULL){
+            else{
                 int nextPosition = blockCountInPage(journal->blocks, pageId) + 1;
-            
                 if(position == nextPosition){
-                    if(blockInsert(journal->blocks, blockId, pageId, position, type, record.fields[4].text, checkVal == 1)!= STATUS_OK){
+                    Status result = blockInsert(journal->blocks, blockId, pageId, position, type,
+                                                record->fields[4].text, checkVal == 1);
+                    if(result == STATUS_INVALID){
+                        snprintf(error, STORAGE_ERROR_SIZE, "teks B%d pada blocks.csv kosong.", blockId);
                         success = false;
+                    }
+                    else if(result != STATUS_OK){
+                        success = invalidLine(&reader, error);
                     }
                     else{
                         added = true;
                     }
                 }
                 else if(position > nextPosition){
-                    pending ++;
+                    if(pending++ == 0){
+                        stuckPage = pageId;
+                    }
                 }
                 else{
+                    snprintf(error, STORAGE_ERROR_SIZE, "posisi blok P%d pada blocks.csv ganda.", pageId);
                     success = false;
                 }
             }
-            if(success){
-                status = csvRead(&machine, &record);
-            }
         }
-        if (status == CSV_READ_ERROR){
-            success = false;
-        }
-        if (success && pending > 0 &&!added){
-            success = false;
-        }
-        ulang = pending > 0;
-        fclose(file);
-    }
-    return success;
-}
+        fclose(reader.file);
 
-bool loadLinks(Journal *journal, const char *path){
-        FILE *file = fopen(path, "r");
-        if(file == NULL){
+        if(success && status == CSV_READ_ERROR){
+            success = invalidLine(&reader, error);
+        }
+        if(!success){
             return false;
         }
-        CharMachine machine;
-        charMachineStart(&machine, file);
-        charMachineAdv(&machine);
-    
-        CsvRecord record;
-        CsvReadStatus status = csvRead(&machine, &record);
-        bool success = status == CSV_READ_OK && record.count == 2;
-        if(success){
-            status = csvRead(&machine, &record);
+        if(pending == 0){
+            return true;
         }
-        while(success && status == CSV_READ_OK){
-            int sourceId, targetId;
-            if (record.count != 2 || !parseId(record.fields[0].text, 'P', &sourceId) || !parseId(record.fields[1].text, 'P', &targetId)) {
-                success = false;
-            }
-            else if(!pageExists(journal->pages, sourceId) || !pageExists(journal->pages, targetId)){
-                success = false;
-            }
-            else{
-                if(linkAdd(journal->links, sourceId, targetId)!= STATUS_OK){
-                    success = false;
-                }
-            }
-            if(success){
-                status = csvRead(&machine, &record);
-            }
+        if(!added){
+            snprintf(error, STORAGE_ERROR_SIZE, "posisi blok P%d pada blocks.csv tidak berurutan dari 1.", stuckPage);
+            return false;
         }
-        if(status == CSV_READ_ERROR){
-            success = false;
-        }
-        fclose(file);
-        return success;
+        firstPass = false;
+    }
 }
 
-bool loadTags(Journal *journal, const char *path){
-    FILE *file = fopen(path, "r");
-    if(file == NULL){
+bool loadLinks(Journal *journal, const char *path, char *error){
+    CsvReader reader;
+    if(!openCsv(&reader, path, "links.csv", 2, error)){
         return false;
     }
-    CharMachine machine;
-    charMachineStart(&machine, file);
-    charMachineAdv(&machine);
-    
-    CsvRecord record;
-    CsvReadStatus status = csvRead(&machine, &record);
-    bool success = status == CSV_READ_OK && record.count == 2;
-    if(success){
-            status = csvRead(&machine, &record);
-    }
-    while(success && status == CSV_READ_OK){
-        int tagId;
-        if (record.count != 2 || !parseId(record.fields[0].text, 'T', &tagId) || tagId < 1) {
-            success = false;
-        }
-        else if(tagCreate(journal->tags, tagId, record.fields[1].text) != STATUS_OK){
-            success = false;
-        }
-        if(success){
-            status = csvRead(&machine, &record);
-        }
-    }
-    if(status == CSV_READ_ERROR){
-        success = false;
-    }
-    fclose(file);
-    return success;
-}
 
-bool loadPageTags(Journal *journal, const char *path){
-    FILE *file = fopen(path, "r");
-    if(file == NULL){
-            return false;
-    }
-    CharMachine machine;
-    charMachineStart(&machine, file);
-    charMachineAdv(&machine);
-    
-    CsvRecord record;
-    CsvReadStatus status = csvRead(&machine, &record);
-    bool success = status == CSV_READ_OK && record.count == 2 && strEquals(record.fields[0].text, "page_id") && strEquals(record.fields[1].text, "tag_id");
-    if(success){
-            status = csvRead(&machine, &record);
-    }
-    while(success && status == CSV_READ_OK){
-        int pageId, tagId;
-        if (record.count != 2 || !parseId(record.fields[0].text, 'P', &pageId) || !parseId(record.fields[1].text, 'T', &tagId)) {
-            success = false;
+    bool success = true;
+    CsvReadStatus status;
+    while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
+        CsvRecord *record = &reader.record;
+        int sourceId, targetId;
+        if(record->count != 2 || !parseId(record->fields[0].text, 'P', &sourceId) ||
+           !parseId(record->fields[1].text, 'P', &targetId)){
+            success = invalidLine(&reader, error);
         }
-        else if(!pageExists(journal->pages, pageId)){
+        else if(!pageExists(journal->pages, sourceId) || !pageExists(journal->pages, targetId)){
+            int missing = pageExists(journal->pages, sourceId) ? targetId : sourceId;
+            snprintf(error, STORAGE_ERROR_SIZE, "halaman P%d pada links.csv tidak ditemukan.", missing);
             success = false;
         }
         else{
-            if(tagAttach(journal->tags, pageId, tagId)!= STATUS_OK){
+            Status result = linkAdd(journal->links, sourceId, targetId);
+            if(result == STATUS_DUPLICATE){
+                snprintf(error, STORAGE_ERROR_SIZE, "link P%d ke P%d pada links.csv ganda.", sourceId, targetId);
                 success = false;
             }
-        }
-        if(success){
-            status = csvRead(&machine, &record);
+            else if(result == STATUS_NOT_ALLOWED){
+                snprintf(error, STORAGE_ERROR_SIZE, "link P%d ke dirinya sendiri pada links.csv.", sourceId);
+                success = false;
+            }
+            else if(result != STATUS_OK){
+                success = invalidLine(&reader, error);
+            }
         }
     }
-    if(status == CSV_READ_ERROR){
-        success = false;
+    fclose(reader.file);
+
+    if(success && status == CSV_READ_ERROR){
+        success = invalidLine(&reader, error);
     }
-    fclose(file);
     return success;
 }
 
+bool loadTags(Journal *journal, const char *path, char *error){
+    CsvReader reader;
+    if(!openCsv(&reader, path, "tags.csv", 2, error)){
+        return false;
+    }
+
+    bool success = true;
+    CsvReadStatus status;
+    while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
+        CsvRecord *record = &reader.record;
+        int tagId;
+        if(record->count != 2 || !parseId(record->fields[0].text, 'T', &tagId) || tagId < 1){
+            success = invalidLine(&reader, error);
+        }
+        else{
+            Status result = tagCreate(journal->tags, tagId, record->fields[1].text);
+            if(result == STATUS_DUPLICATE && tagGetName(journal->tags, tagId) != NULL){
+                snprintf(error, STORAGE_ERROR_SIZE, "tag T%d pada tags.csv ganda.", tagId);
+                success = false;
+            }
+            else if(result == STATUS_DUPLICATE){
+                snprintf(error, STORAGE_ERROR_SIZE, "nama tag T%d pada tags.csv sudah dipakai tag lain.", tagId);
+                success = false;
+            }
+            else if(result != STATUS_OK){
+                snprintf(error, STORAGE_ERROR_SIZE, "nama tag T%d pada tags.csv tidak valid.", tagId);
+                success = false;
+            }
+        }
+    }
+    fclose(reader.file);
+
+    if(success && status == CSV_READ_ERROR){
+        success = invalidLine(&reader, error);
+    }
+    return success;
+}
+
+bool loadPageTags(Journal *journal, const char *path, char *error){
+    CsvReader reader;
+    if(!openCsv(&reader, path, "page_tags.csv", 2, error)){
+        return false;
+    }
+
+    bool success = true;
+    CsvReadStatus status;
+    while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
+        CsvRecord *record = &reader.record;
+        int pageId, tagId;
+        if(record->count != 2 || !parseId(record->fields[0].text, 'P', &pageId) ||
+           !parseId(record->fields[1].text, 'T', &tagId)){
+            success = invalidLine(&reader, error);
+        }
+        else if(!pageExists(journal->pages, pageId)){
+            snprintf(error, STORAGE_ERROR_SIZE, "halaman P%d pada page_tags.csv tidak ditemukan.", pageId);
+            success = false;
+        }
+        else{
+            Status result = tagAttach(journal->tags, pageId, tagId);
+            if(result == STATUS_NOT_FOUND){
+                snprintf(error, STORAGE_ERROR_SIZE, "tag T%d pada page_tags.csv tidak ditemukan.", tagId);
+                success = false;
+            }
+            else if(result == STATUS_DUPLICATE){
+                snprintf(error, STORAGE_ERROR_SIZE, "pasangan P%d dan T%d pada page_tags.csv ganda.", pageId, tagId);
+                success = false;
+            }
+            else if(result != STATUS_OK){
+                success = invalidLine(&reader, error);
+            }
+        }
+    }
+    fclose(reader.file);
+
+    if(success && status == CSV_READ_ERROR){
+        success = invalidLine(&reader, error);
+    }
+    return success;
+}
+
+static void maxPageId(int pageId, int depth, void *context){
+    (void)depth;
+    int *max = context;
+    if(pageId > *max){
+        *max = pageId;
+    }
+}
+
+static void maxBlockId(const Block *block, int position, void *context){
+    (void)position;
+    int *max = context;
+    if(block->id > *max){
+        *max = block->id;
+    }
+}
+
+static void maxTagId(int tagId, const char *name, void *context){
+    (void)name;
+    int *max = context;
+    if(tagId > *max){
+        *max = tagId;
+    }
+}
+
+// Counter harus lebih besar dari semua ID yang sudah dipakai
+static bool checkCounters(const Journal *journal, char *error){
+    int maxPage = 0, maxBlock = 0, maxTag = 0;
+    pageForEach(journal->pages, maxPageId, &maxPage);
+    blockForEach(journal->blocks, maxBlockId, &maxBlock);
+    tagForEach(journal->tags, maxTagId, &maxTag);
+
+    if(journal->nextPageId <= maxPage){
+        snprintf(error, STORAGE_ERROR_SIZE, "next_page_id pada workspace.csv harus lebih besar dari %d.", maxPage);
+        return false;
+    }
+    if(journal->nextBlockId <= maxBlock){
+        snprintf(error, STORAGE_ERROR_SIZE, "next_block_id pada workspace.csv harus lebih besar dari %d.", maxBlock);
+        return false;
+    }
+    if(journal->nextTagId <= maxTag){
+        snprintf(error, STORAGE_ERROR_SIZE, "next_tag_id pada workspace.csv harus lebih besar dari %d.", maxTag);
+        return false;
+    }
+    return true;
+}
+
+typedef bool (*CsvLoader)(Journal *journal, const char *path, char *error);
 
 bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE]) {
+    static const char *const FILES[] = {"workspace.csv", "pages.csv", "blocks.csv", "links.csv", "tags.csv",
+                                        "page_tags.csv"};
+    static const CsvLoader LOADERS[] = {loadWorkspace, loadPages, loadBlocks, loadLinks, loadTags, loadPageTags};
+
     struct stat info;
-    char path[512];
-    bool success = true;
     if (stat(folder, &info) != 0 || !S_ISDIR(info.st_mode)) {
         strCopy(error, STORAGE_ERROR_SIZE, "folder tidak ditemukan.");
         return false;
@@ -433,70 +561,22 @@ bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE
         strCopy(error, STORAGE_ERROR_SIZE, "memori tidak cukup.");
         return false;
     }
-    int n = snprintf(path, sizeof(path), "%s/workspace.csv", folder);
-    if(n<0||(size_t)n >= sizeof(path)){
-        strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-        return false;
-    }
-    if(!loadWorkspace(out, path)){
-        strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca workspace.csv.");
-        success = false;
-    }
-    if(success){
-        n = snprintf(path, sizeof(path), "%s/pages.csv", folder);
-        if(n<0||(size_t)n >= sizeof(path)){
-            strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-            return false;
-        }
-        if(!loadPages(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca pages.csv.");
+
+    bool success = true;
+    for (size_t i = 0; success && i < sizeof(FILES) / sizeof(FILES[0]); i++) {
+        char path[512];
+        int n = snprintf(path, sizeof(path), "%s/%s", folder, FILES[i]);
+        if (n < 0 || (size_t)n >= sizeof(path)) {
+            strCopy(error, STORAGE_ERROR_SIZE, "path folder terlalu panjang.");
             success = false;
+        } else {
+            success = LOADERS[i](out, path, error);
         }
     }
-    if(success){
-        n = snprintf(path, sizeof(path), "%s/blocks.csv", folder);
-        if(n<0||(size_t)n >= sizeof(path)){
-            strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-            return false;
-        }
-        if(!loadBlocks(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca blocks.csv.");
-            success = false;
-        }
+    if (success) {
+        success = checkCounters(out, error);
     }
-    if(success){
-        n = snprintf(path, sizeof(path), "%s/links.csv", folder);
-        if(n<0||(size_t)n >= sizeof(path)){
-            strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-            return false;
-        }
-        if(!loadLinks(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca links.csv.");
-            success = false;
-        }
-    }
-    if(success){
-        n = snprintf(path, sizeof(path), "%s/tags.csv", folder);
-        if(n<0||(size_t)n >= sizeof(path)){
-            strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-            return false;
-        }
-        if(!loadTags(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca tags.csv.");
-            success = false;
-        }
-    }
-    if(success){
-        n = snprintf(path, sizeof(path), "%s/page_tags.csv", folder);
-        if(n<0||(size_t)n >= sizeof(path)){
-            strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
-            return false;
-        }
-        if(!loadPageTags(out, path)){
-            strCopy(error, STORAGE_ERROR_SIZE,"gagal membaca page_tags.csv.");
-            success = false;
-        }
-    }
+
     if(!success){
         journalDestroy(out);
         return false;
