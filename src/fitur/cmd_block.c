@@ -1,11 +1,25 @@
 #include "fitur/cmd_block.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "core/block.h"
+#include "core/history.h"
 #include "core/page.h"
 #include "io/input.h"
 #include "utils/str.h"
+
+typedef struct {
+    int blockId;
+    int position;
+} FindPositionCtx;
+
+static void findPositionVisitor(const Block *block, int position, void *context) {
+    FindPositionCtx *ctx = context;
+    if (block->id == ctx->blockId) {
+        ctx->position = position;
+    }
+}
 
 static void printBlockOrderVisitor(const Block *block, int position, void *context) {
     (void)context;
@@ -87,7 +101,8 @@ CommandResult cmdBlockEdit(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
 
-    if (blockFind(journal->blocks, blockId) == NULL) {
+    const Block *block = blockFind(journal->blocks, blockId);
+    if (block == NULL) {
         printf("Teks blok tidak dapat diubah: blok B%d tidak ditemukan.\n", blockId);
         return COMMAND_NO_CHANGE;
     }
@@ -99,10 +114,17 @@ CommandResult cmdBlockEdit(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
 
+    char *oldText = strDuplicate(block->text);
     Status editStatus = blockEditText(journal->blocks, blockId, textWord.text);
     if (editStatus != STATUS_OK) {
+        free(oldText);
         printf("Teks blok tidak dapat diubah.\n");
         return COMMAND_NO_CHANGE;
+    }
+
+    if (oldText != NULL) {
+        historyRecordEdit(journal->history, blockId, oldText, textWord.text);
+        free(oldText);
     }
 
     printf("Teks B%d berhasil diubah.\n", blockId);
@@ -137,11 +159,16 @@ CommandResult cmdBlockMove(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
 
+    FindPositionCtx posCtx = {blockId, 0};
+    blockForEachInPage(journal->blocks, pageId, findPositionVisitor, &posCtx);
+
     Status moveStatus = blockMove(journal->blocks, blockId, newPosition);
     if (moveStatus != STATUS_OK) {
         printf("Blok tidak dapat dipindahkan.\n");
         return COMMAND_NO_CHANGE;
     }
+
+    historyRecordMove(journal->history, blockId, posCtx.position, newPosition);
 
     printf("B%d berhasil dipindahkan. Urutan blok P%d: ", blockId, pageId);
     blockForEachInPage(journal->blocks, pageId, printBlockOrderVisitor, NULL);
@@ -206,11 +233,14 @@ CommandResult cmdCheck(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
 
+    bool oldChecked = block->checked;
     Status checkStatus = blockSetChecked(journal->blocks, blockId, checked);
     if (checkStatus != STATUS_OK) {
         printf("Status checklist tidak dapat diubah.\n");
         return COMMAND_NO_CHANGE;
     }
+
+    historyRecordCheck(journal->history, blockId, oldChecked, checked);
 
     if (checked) {
         printf("Checklist B%d berhasil ditandai selesai.\n", blockId);
