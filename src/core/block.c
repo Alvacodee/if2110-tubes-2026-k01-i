@@ -9,6 +9,40 @@ struct BlockStore {
     LinkedList list;
 };
 
+static void freeBlock(Block *b) {
+    free(b->text);
+    free(b);
+}
+
+static Block *findBlockMutable(const BlockStore *store, int blockId) {
+    ListAddress curr = store->list;
+    while (!listIsEmpty(curr)) {
+        Block *b = INFO(curr);
+        if (b->id == blockId) {
+            return b;
+        }
+        curr = NEXT(curr);
+    }
+    return NULL;
+}
+
+static int findBlockIndex(const BlockStore *store, int blockId, Block **outBlock) {
+    ListAddress curr = store->list;
+    int listIdx = 0;
+    while (!listIsEmpty(curr)) {
+        Block *b = INFO(curr);
+        if (b->id == blockId) {
+            if (outBlock != NULL) {
+                *outBlock = b;
+            }
+            return listIdx;
+        }
+        listIdx += 1;
+        curr = NEXT(curr);
+    }
+    return -1;
+}
+
 static void insertBlockInPageAt(BlockStore *store, Block *block, int position, int pageBlockCount) {
     if (position == pageBlockCount + 1) {
         listInsertLast(&store->list, block);
@@ -44,9 +78,7 @@ BlockStore *blockStoreCreate(void) {
 
 void blockStoreDestroy(BlockStore *store) {
     while (!listIsEmpty(store->list)) {
-        Block *b = listDeleteFirst(&store->list);
-        free(b->text);
-        free(b);
+        freeBlock(listDeleteFirst(&store->list));
     }
 
     free(store);
@@ -58,7 +90,7 @@ int blockStoreCount(const BlockStore *store) {
 
 Status blockInsert(BlockStore *store, int blockId, int pageId, int position, BlockType type,
                    const char *text, bool checked) {
-    if (strLength(text) == 0 || pageId <= 0 || blockId <= 0) {
+    if (text == NULL || strLength(text) == 0 || pageId <= 0 || blockId <= 0) {
         return STATUS_INVALID;
     }
     if (type != BLOCK_TEXT && type != BLOCK_CHECK) {
@@ -87,11 +119,7 @@ Status blockInsert(BlockStore *store, int blockId, int pageId, int position, Blo
     b->type = type;
     b->pageId = pageId;
     b->text = copy;
-    if (type == BLOCK_CHECK) {
-        b->checked = checked;
-    } else {
-        b->checked = false;
-    }
+    b->checked = (type == BLOCK_CHECK) ? checked : false;
 
     insertBlockInPageAt(store, b, position, n);
     return STATUS_OK;
@@ -148,19 +176,7 @@ void blockForEach(const BlockStore *store, BlockVisitor visitor, void *context) 
 }
 
 const Block *blockFind(const BlockStore *store, int blockId) {
-    ListAddress curr = store->list;
-    bool found = false;
-    Block *res = NULL;
-    while (!listIsEmpty(curr) && !found) {
-        Block *b = INFO(curr);
-        if (b->id == blockId) {
-            found = true;
-            res = b;
-        }
-        curr = NEXT(curr);
-    }
-
-    return res;
+    return findBlockMutable(store, blockId);
 }
 
 void blockRemovePage(BlockStore *store, int pageId) {
@@ -170,9 +186,7 @@ void blockRemovePage(BlockStore *store, int pageId) {
         Block *b = INFO(curr);
         curr = NEXT(curr);
         if (b->pageId == pageId) {
-            Block *removed = listDeleteAt(&store->list, idx);
-            free(removed->text);
-            free(removed);
+            freeBlock(listDeleteAt(&store->list, idx));
         } else {
             idx += 1;
         }
@@ -184,39 +198,24 @@ Status blockEditText(BlockStore *store, int blockId, const char *text) {
         return STATUS_INVALID;
     }
 
-    ListAddress curr = store->list;
-    while (!listIsEmpty(curr)) {
-        Block *b = INFO(curr);
-        if (b->id == blockId) {
-            char *copy = strDuplicate(text);
-            if (copy == NULL) {
-                return STATUS_NO_MEMORY;
-            }
-            free(b->text);
-            b->text = copy;
-            return STATUS_OK;
-        }
-        curr = NEXT(curr);
+    Block *b = findBlockMutable(store, blockId);
+    if (b == NULL) {
+        return STATUS_NOT_FOUND;
     }
 
-    return STATUS_NOT_FOUND;
+    char *copy = strDuplicate(text);
+    if (copy == NULL) {
+        return STATUS_NO_MEMORY;
+    }
+    free(b->text);
+    b->text = copy;
+    return STATUS_OK;
 }
 
 Status blockMove(BlockStore *store, int blockId, int newPosition) {
-    ListAddress curr = store->list;
-    int listIdx = 0;
     Block *target = NULL;
-    while (!listIsEmpty(curr)) {
-        Block *b = INFO(curr);
-        if (b->id == blockId) {
-            target = b;
-            break;
-        }
-        listIdx += 1;
-        curr = NEXT(curr);
-    }
-
-    if (target == NULL) {
+    int listIdx = findBlockIndex(store, blockId, &target);
+    if (listIdx < 0) {
         return STATUS_NOT_FOUND;
     }
 
@@ -231,36 +230,24 @@ Status blockMove(BlockStore *store, int blockId, int newPosition) {
 }
 
 Status blockDelete(BlockStore *store, int blockId) {
-    ListAddress curr = store->list;
-    int listIdx = 0;
-    while (!listIsEmpty(curr)) {
-        Block *b = INFO(curr);
-        if (b->id == blockId) {
-            Block *removed = listDeleteAt(&store->list, listIdx);
-            free(removed->text);
-            free(removed);
-            return STATUS_OK;
-        }
-        listIdx += 1;
-        curr = NEXT(curr);
+    int listIdx = findBlockIndex(store, blockId, NULL);
+    if (listIdx < 0) {
+        return STATUS_NOT_FOUND;
     }
 
-    return STATUS_NOT_FOUND;
+    freeBlock(listDeleteAt(&store->list, listIdx));
+    return STATUS_OK;
 }
 
 Status blockSetChecked(BlockStore *store, int blockId, bool checked) {
-    ListAddress curr = store->list;
-    while (!listIsEmpty(curr)) {
-        Block *b = INFO(curr);
-        if (b->id == blockId) {
-            if (b->type == BLOCK_TEXT) {
-                return STATUS_NOT_ALLOWED;
-            }
-            b->checked = checked;
-            return STATUS_OK;
-        }
-        curr = NEXT(curr);
+    Block *b = findBlockMutable(store, blockId);
+    if (b == NULL) {
+        return STATUS_NOT_FOUND;
+    }
+    if (b->type == BLOCK_TEXT) {
+        return STATUS_NOT_ALLOWED;
     }
 
-    return STATUS_NOT_FOUND;
+    b->checked = checked;
+    return STATUS_OK;
 }
