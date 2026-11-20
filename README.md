@@ -94,7 +94,9 @@ Penjelasan lengkap ada di [drivers/README.md](drivers/README.md).
 ├── drivers/                   # Driver pengujian, satu per ADT (<adt>_driver.c)
 ├── sample-data/
 │   ├── jurnal/                # 3 halaman, 3 blok, 2 tag, 2 link
-│   └── kosong/                # Jurnal kosong
+│   ├── kosong/                # Jurnal kosong
+│   ├── rusak-*/               # Data tidak valid untuk menguji LOAD
+│   └── urutan-acak/           # Jurnal contoh dengan urutan baris acak
 └── doc/                       # Laporan IF2110_LaporanTB_K01-I.pdf
 ```
 
@@ -159,5 +161,14 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 
 ## Sample Data
 
-- **sample-data/jurnal:** 3 halaman, 3 blok, 2 tag, 2 link, dan 3 relasi halaman–tag.
-- **sample-data/kosong:** jurnal kosong yang valid untuk memulai aplikasi.
+| Folder | Isi | Hasil saat dimuat |
+| ------ | --- | ----------------- |
+| `jurnal` | 3 halaman, 3 blok, 2 tag, 2 link, dan 3 relasi halaman–tag | Berhasil |
+| `kosong` | Jurnal kosong yang valid untuk memulai aplikasi | Berhasil, jurnal kosong |
+| `rusak-parent` | Sama dengan `jurnal`, tetapi parent P2 adalah P9 yang tidak ada | Gagal: parent tidak ditemukan |
+| `rusak-tidak-lengkap` | Sama dengan `jurnal`, tetapi tanpa `blocks.csv` | Gagal: file tidak ditemukan |
+| `rusak-posisi` | Sama dengan `jurnal`, tetapi posisi blok P3 melompat dari 1 ke 3 | Gagal: posisi tidak berurutan |
+| `rusak-tag` | Sama dengan `jurnal`, tetapi P2 memakai tag T7 yang tidak ada | Gagal: tag tidak ditemukan |
+| `urutan-acak` | Isi sama dengan `jurnal`, tetapi baris CSV diacak | Berhasil, hasil sama dengan `jurnal` |
+
+Folder `rusak-*` dan `urutan-acak` dipakai sebagai Data Test 3 sampai 7 pada laporan.
