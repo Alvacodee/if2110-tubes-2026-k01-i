@@ -127,21 +127,21 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 
 | Kode | Fitur                                | Status   | Keterangan |
 | ---- | ------------------------------------ | -------- | ---------- |
-| F00  | Rencana Implementasi                 | Sebagian | Driver multilist, stack, dan trie serta laporan belum ada |
-| F01  | Inisialisasi                         | Sebagian | Jurnal bertag menunggu F07 |
-| F02  | Manajemen Halaman                    | Selesai  | Tag di PAGEVIEW tampil setelah F07 |
+| F00  | Rencana Implementasi                 | Sebagian | Driver semua ADT sudah ada; laporan belum |
+| F01  | Inisialisasi                         | Selesai  | |
+| F02  | Manajemen Halaman                    | Selesai  | |
 | F03  | Hierarki Halaman                     | Selesai  | |
 | F04  | Pemindahan dan Penghapusan Halaman   | Selesai  | |
 | F05  | Blok Teks dan Checklist              | Selesai  | |
 | F06  | Link dan Backlink                    | Selesai  | |
-| F07  | Tag                                  | Belum    | |
+| F07  | Tag                                  | Selesai  | |
 | F08  | Pencarian dan Pengurutan Halaman     | Selesai  | |
-| F09  | Save dan Load                        | Sebagian | Tag menunggu F07 |
+| F09  | Save dan Load                        | Selesai  | |
 | F10  | Perintah Umum                        | Selesai  | |
 | B01  | Git Best Practice                    | Selesai  | Semua perubahan lewat Pull Request |
 | B02  | Keyword Analysis                     | Selesai  | |
-| B03  | Advanced Search                      | Belum    | |
-| B04  | Undo/Redo Perubahan Blok             | Belum    | |
+| B03  | Advanced Search                      | Selesai  | |
+| B04  | Undo/Redo Perubahan Blok             | Selesai  | |
 | B05  | Jalur Referensi Terpendek            | Selesai  | |
 | B06  | Data Security                        | Belum    | |
 | B07  | Kreativitas (TUI)                    | Selesai  | Lihat bagian Fitur Kreativitas |
