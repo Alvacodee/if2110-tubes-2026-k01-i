@@ -5,7 +5,6 @@
 
 #include "core/history.h"
 #include "fitur/cmd_block.h"
-#include "fitur/cmd_dashboard.h"
 #include "fitur/cmd_history.h"
 #include "fitur/cmd_keyword.h"
 #include "fitur/cmd_link.h"
@@ -65,7 +64,6 @@ static const Command COMMANDS[] = {
     {"Pencarian dan Analisis", "SEARCH_PAGE", "mencari awal judul halaman", cmdSearchPage},
     {"Pencarian dan Analisis", "SEARCH_TAG", "mencari awal nama tag", cmdSearchTag},
     {"Pencarian dan Analisis", "KEYWORDS", "melihat kata yang paling sering muncul", cmdKeywords},
-    {"Pencarian dan Analisis", "DASHBOARD", "melihat ringkasan jurnal", cmdDashboard},
 
     {"Penyimpanan", "SAVE", "menyimpan jurnal", cmdSave},
     {"Penyimpanan", "LOAD", "memuat jurnal", cmdLoad},
