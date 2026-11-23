@@ -234,6 +234,10 @@ CommandResult cmdCheck(Journal *journal) {
     }
 
     bool oldChecked = block->checked;
+    if (oldChecked == checked) {
+        printf("Checklist B%d sudah berstatus %s.\n", blockId, checked ? "DONE" : "TODO");
+        return COMMAND_NO_CHANGE;
+    }
     Status checkStatus = blockSetChecked(journal->blocks, blockId, checked);
     if (checkStatus != STATUS_OK) {
         printf("Status checklist tidak dapat diubah.\n");
