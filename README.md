@@ -82,8 +82,7 @@ Penjelasan lengkap ada di [drivers/README.md](drivers/README.md).
 │       ├── cmd_history.h      # B04
 │       ├── cmd_keyword.h      # B02
 │       ├── cmd_prefix.h       # B03
-│       ├── tui.h              # B07
-│       └── cmd_dashboard.h    # B08
+│       └── tui.h              # B07
 ├── src/                       # Seluruh implementasi (.c), subfolder sama dengan header/
 │   ├── main.c                 # Satu-satunya entry point
 │   ├── utils/
@@ -120,7 +119,7 @@ utils  ←  adt  ←  core  ←  io / fitur  ←  main.c
 | WP1   | Zahran | Mesin Karakter, Mesin Kata, ADT Sederhana | F00, F01, F10 | B07 (TUI)          |
 | WP2   | Dylan | Tree                         | F02, F03, F04 | —                              |
 | WP3   | Hugo | List Berkait, Stack          | F05           | B04                            |
-| WP4   | Chatima | Graph, Queue                 | F06           | B05, B02, B08 (Dashboard)      |
+| WP4   | Chatima | Graph, Queue                 | F06           | B05, B02                       |
 | WP5   | Fauzi | Multilist, Trie              | F07           | B03                            |
 | WP6   | Samantha | —                            | F08, F09      | B06                            |
 
@@ -130,7 +129,7 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 
 | Kode | Fitur                                | Status   | Keterangan |
 | ---- | ------------------------------------ | -------- | ---------- |
-| F00  | Rencana Implementasi                 | Sebagian | Driver semua ADT sudah ada; laporan belum |
+| F00  | Rencana Implementasi                 | Selesai  | |
 | F01  | Inisialisasi                         | Selesai  | |
 | F02  | Manajemen Halaman                    | Selesai  | |
 | F03  | Hierarki Halaman                     | Selesai  | |
@@ -148,7 +147,6 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 | B05  | Jalur Referensi Terpendek            | Selesai  | |
 | B06  | Data Security                        | Selesai  | Lihat bagian Data Security |
 | B07  | Kreativitas (TUI)                    | Selesai  | Lihat bagian Fitur Kreativitas |
-| B08  | Kreativitas (Fitur Interaktif)       | Belum    | |
 
 ## Data Security (B06)
 
