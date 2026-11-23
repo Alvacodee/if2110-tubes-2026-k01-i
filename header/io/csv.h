@@ -10,6 +10,7 @@
 
 typedef struct{
     Word fields[CSV_MAX_FIELDS];
+    bool quoted[CSV_MAX_FIELDS];
     int count;
 }CsvRecord;
 
@@ -29,5 +30,6 @@ bool csvWriterPutByte(CsvWriter *writer, unsigned char data);
 bool csvWriterWriteText(CsvWriter *writer, const char *text);
 bool csvWriterWriteInt(CsvWriter *writer, int value);
 bool csvWriterWriteField(CsvWriter *writer,  const char *text);
+// Baris kosong di akhir file diabaikan; baris kosong di tengah file dianggap error.
 CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record);
 #endif

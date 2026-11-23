@@ -5,9 +5,16 @@ CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
     if(machine->eof){
         return CSV_READ_EOF;
     }
+    if(machine->current == '\n'){
+        while(!machine->eof && machine->current == '\n'){
+            charMachineAdv(machine);
+        }
+        return machine->eof ? CSV_READ_EOF : CSV_READ_ERROR;
+    }
     record->count = 1;
     for(int i =0; i<CSV_MAX_FIELDS; i++){
         wordClear(&record->fields[i]);
+        record->quoted[i] = false;
     }
     int field = 0;
     bool petik1 = false;
@@ -28,6 +35,9 @@ CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
                     petik2 = true;
                 }
 
+            }
+            else if(c == '\n'){
+                return CSV_READ_ERROR; // field teks hanya boleh satu baris
             }
             else{
                 wordAppend(&record->fields[field], c);
@@ -52,6 +62,7 @@ CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
             else if (c=='"' && !mulai && !petik2){
                 petik1 = true;
                 mulai = true;
+                record->quoted[field] = true;
                 charMachineAdv(machine);
             }
             else{

@@ -142,7 +142,44 @@ typedef struct {
     const char *name;
 } CsvReader;
 
-static bool openCsv(CsvReader *reader, const char *path, const char *name, int columns, XorCtx *ctx, char *error){
+// Nama kolom harus sama persis dengan header, misalnya "page_id,parent_id,title"
+static bool headerMatches(const CsvRecord *record, const char *header){
+    int field = 0;
+    int pos = 0;
+    for(int i = 0; ; i++){
+        char c = header[i];
+        if(field >= record->count){
+            return false;
+        }
+        if(c == ',' || c == '\0'){
+            if(record->quoted[field] || record->fields[field].text[pos] != '\0'){
+                return false;
+            }
+            field++;
+            pos = 0;
+            if(c == '\0'){
+                return field == record->count;
+            }
+        }
+        else{
+            if(record->fields[field].text[pos] != c){
+                return false;
+            }
+            pos++;
+        }
+    }
+}
+
+// BOM UTF-8 (EF BB BF) dari editor seperti Excel dilewati
+static void skipBom(CharMachine *machine){
+    const char bom[] = {(char)0xEF, (char)0xBB, (char)0xBF};
+    for(int i = 0; i < 3 && !machine->eof && machine->current == bom[i]; i++){
+        charMachineAdv(machine);
+    }
+}
+
+static bool openCsv(CsvReader *reader, const char *path, const char *name, const char *header, XorCtx *ctx,
+                    char *error){
     reader->name = name;
     reader->line = 1;
     reader->file = fopen(path, "r");
@@ -156,7 +193,8 @@ static bool openCsv(CsvReader *reader, const char *path, const char *name, int c
         charMachineSetDecoder(&reader->machine, decodeXor, ctx);
     }
     charMachineAdv(&reader->machine);
-    if(csvRead(&reader->machine, &reader->record) != CSV_READ_OK || reader->record.count != columns){
+    skipBom(&reader->machine);
+    if(csvRead(&reader->machine, &reader->record) != CSV_READ_OK || !headerMatches(&reader->record, header)){
         if(ctx!=NULL){
             snprintf(error, STORAGE_ERROR_SIZE, "kunci dekripsi salah atau %s.enc tidak valid.", name);
         }
@@ -200,7 +238,8 @@ bool parseBlockType(const char *text, BlockType *type){
 
 bool loadWorkspace(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
-    if(!openCsv(&reader, path, "workspace.csv", 4, ctx, error)){
+    if(!openCsv(&reader, path, "workspace.csv", "schema_version,next_page_id,next_block_id,next_tag_id", ctx,
+                error)){
         return false;
     }
 
@@ -232,7 +271,7 @@ bool loadWorkspace(Journal *journal, const char *path, XorCtx *ctx, char *error)
 static bool pagesFileHasId(const char *path, int pageId, XorCtx *ctx){
     char ignored[STORAGE_ERROR_SIZE];
     CsvReader reader;
-    if(!openCsv(&reader, path, "pages.csv", 3, ctx, ignored)){
+    if(!openCsv(&reader, path, "pages.csv", "page_id,parent_id,title", ctx, ignored)){
         return false;
     }
     bool found = false;
@@ -249,7 +288,7 @@ bool loadPages(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
         CsvReader reader;
-        if(!openCsv(&reader, path, "pages.csv", 3,  ctx, error)){
+        if(!openCsv(&reader, path, "pages.csv", "page_id,parent_id,title", ctx, error)){
             return false;
         }
 
@@ -263,7 +302,7 @@ bool loadPages(Journal *journal, const char *path, XorCtx *ctx, char *error){
             CsvRecord *record = &reader.record;
             int pageId, parentId;
             if(record->count != 3 || !parseId(record->fields[0].text, 'P', &pageId) ||
-               !parseId(record->fields[1].text, 'P', &parentId) || pageId == 0){
+               !parseId(record->fields[1].text, 'P', &parentId) || pageId == 0 || !record->quoted[2]){
                 success = invalidLine(&reader, error);
             }
             else if(pageExists(journal->pages, pageId)){
@@ -320,7 +359,7 @@ bool loadBlocks(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
         CsvReader reader;
-        if(!openCsv(&reader, path, "blocks.csv", 6, ctx, error)){
+        if(!openCsv(&reader, path, "blocks.csv", "block_id,page_id,position,type,text,checked", ctx, error)){
             return false;
         }
 
@@ -336,7 +375,8 @@ bool loadBlocks(Journal *journal, const char *path, XorCtx *ctx, char *error){
             if(record->count != 6 || !parseId(record->fields[0].text, 'B', &blockId) ||
                !parseId(record->fields[1].text, 'P', &pageId) || !strParseInt(record->fields[2].text, &position) ||
                !parseBlockType(record->fields[3].text, &type) || !strParseInt(record->fields[5].text, &checkVal) ||
-               blockId < 1 || position < 1 || checkVal < 0 || checkVal > 1 || (type == BLOCK_TEXT && checkVal == 1)){
+               blockId < 1 || position < 1 || checkVal < 0 || checkVal > 1 || (type == BLOCK_TEXT && checkVal == 1) ||
+               !record->quoted[4]){
                 success = invalidLine(&reader, error);
             }
             else if(!pageExists(journal->pages, pageId)){
@@ -397,7 +437,7 @@ bool loadBlocks(Journal *journal, const char *path, XorCtx *ctx, char *error){
 
 bool loadLinks(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
-    if(!openCsv(&reader, path, "links.csv", 2, ctx, error)){
+    if(!openCsv(&reader, path, "links.csv", "source_id,target_id", ctx, error)){
         return false;
     }
 
@@ -440,7 +480,7 @@ bool loadLinks(Journal *journal, const char *path, XorCtx *ctx, char *error){
 
 bool loadTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
-    if(!openCsv(&reader, path, "tags.csv", 2, ctx, error)){
+    if(!openCsv(&reader, path, "tags.csv", "tag_id,name", ctx, error)){
         return false;
     }
 
@@ -449,7 +489,7 @@ bool loadTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
     while(success && (status = nextRecord(&reader)) == CSV_READ_OK){
         CsvRecord *record = &reader.record;
         int tagId;
-        if(record->count != 2 || !parseId(record->fields[0].text, 'T', &tagId) || tagId < 1){
+        if(record->count != 2 || !parseId(record->fields[0].text, 'T', &tagId) || tagId < 1 || !record->quoted[1]){
             success = invalidLine(&reader, error);
         }
         else{
@@ -478,7 +518,7 @@ bool loadTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
 
 bool loadPageTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
-    if(!openCsv(&reader, path, "page_tags.csv", 2, ctx, error)){
+    if(!openCsv(&reader, path, "page_tags.csv", "page_id,tag_id", ctx, error)){
         return false;
     }
 
