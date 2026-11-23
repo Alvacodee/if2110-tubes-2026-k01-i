@@ -21,11 +21,10 @@ typedef enum{
 
 typedef struct {
     FILE *file;
-    xorCtx *cipher;
+    XorCtx *cipher;
 } CsvWriter;
 
 
-bool CsvWrite(FILE *file, const char *text);
 bool csvWriterPutByte(CsvWriter *writer, unsigned char data);
 bool csvWriterWriteText(CsvWriter *writer, const char *text);
 bool csvWriterWriteInt(CsvWriter *writer, int value);

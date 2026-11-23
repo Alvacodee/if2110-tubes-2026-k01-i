@@ -1,22 +1,6 @@
 
 #include "io/csv.h"
 
-bool csvWrite(FILE *file, const char *text){
-    if(file == NULL || text == NULL){
-        return false;
-    }
-    fputc('"', file);
-    for(int i =0; text[i] != '\0'; i++){
-        if(text[i]=='"'){
-            fputc('"', file);
-        }
-        fputc(text[i], file);
-    }
-    fputc('"', file);
-    return true;
-
-}
-
 CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
     if(machine->eof){
         return CSV_READ_EOF;

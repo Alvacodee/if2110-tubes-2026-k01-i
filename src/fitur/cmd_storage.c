@@ -1,4 +1,3 @@
-// BELUM DIIMPLEMENTASIKAN: SAVE_ENCRYPTED dan LOAD_ENCRYPTED (B06). Wajib diisi PIC WP6 (Samantha).
 #include "fitur/cmd_storage.h"
 #include "io/input.h"
 #include "io/storage.h"
@@ -70,7 +69,7 @@ CommandResult cmdSaveEncrypted(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
     if(key.text[0] == '\0'){
-        printf("Kunci ekripsi tidak boleh kosong.\n");
+        printf("Kunci tidak boleh kosong.\n");
         return COMMAND_NO_CHANGE;
     }
     if(storageSaveEncrypted(journal, folder.text, key.text, error)){
@@ -99,7 +98,7 @@ CommandResult cmdLoadEncrypted(Journal *journal) {
         return COMMAND_NO_CHANGE;
     }
     if(key.text[0] == '\0'){
-        printf("Kunci ekripsi tidak boleh kosong.\n");
+        printf("Kunci tidak boleh kosong.\n");
         return COMMAND_NO_CHANGE;
     }
     if(storageLoadEncrypted(folder.text, key.text, &temporary, error)){

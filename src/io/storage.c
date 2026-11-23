@@ -142,12 +142,12 @@ typedef struct {
     const char *name;
 } CsvReader;
 
-static bool openCsv(CsvReader *reader, const char *path, const char *name, int columns, xorCtx *ctx, char *error){
+static bool openCsv(CsvReader *reader, const char *path, const char *name, int columns, XorCtx *ctx, char *error){
     reader->name = name;
     reader->line = 1;
     reader->file = fopen(path, "r");
     if(reader->file == NULL){
-        snprintf(error, STORAGE_ERROR_SIZE, "%s tidak ditemukan.", name);
+        snprintf(error, STORAGE_ERROR_SIZE, "%s%s tidak ditemukan.", name, ctx != NULL ? ".enc" : "");
         return false;
     }
     charMachineStart(&reader->machine, reader->file);
@@ -158,7 +158,7 @@ static bool openCsv(CsvReader *reader, const char *path, const char *name, int c
     charMachineAdv(&reader->machine);
     if(csvRead(&reader->machine, &reader->record) != CSV_READ_OK || reader->record.count != columns){
         if(ctx!=NULL){
-            strCopy(error, STORAGE_ERROR_SIZE, "Kunci deskripsi salah atau file terenkripsi tidak valid.");
+            snprintf(error, STORAGE_ERROR_SIZE, "kunci dekripsi salah atau %s.enc tidak valid.", name);
         }
         else{
             snprintf(error, STORAGE_ERROR_SIZE, "Format header %s tidak valid.", name);
@@ -198,7 +198,7 @@ bool parseBlockType(const char *text, BlockType *type){
     return false;
 }
 
-bool loadWorkspace(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadWorkspace(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
     if(!openCsv(&reader, path, "workspace.csv", 4, ctx, error)){
         return false;
@@ -229,7 +229,7 @@ bool loadWorkspace(Journal *journal, const char *path, xorCtx *ctx, char *error)
 }
 
 // true kalau pageId muncul sebagai page_id di pages.csv
-static bool pagesFileHasId(const char *path, int pageId, xorCtx *ctx){
+static bool pagesFileHasId(const char *path, int pageId, XorCtx *ctx){
     char ignored[STORAGE_ERROR_SIZE];
     CsvReader reader;
     if(!openCsv(&reader, path, "pages.csv", 3, ctx, ignored)){
@@ -245,7 +245,7 @@ static bool pagesFileHasId(const char *path, int pageId, xorCtx *ctx){
 }
 
 // Baris boleh berurutan acak, jadi file dibaca berulang sampai semua parent tersedia
-bool loadPages(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadPages(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
         CsvReader reader;
@@ -316,7 +316,7 @@ bool loadPages(Journal *journal, const char *path, xorCtx *ctx, char *error){
 }
 
 // Blok disisipkan urut posisi per halaman, jadi file dibaca berulang seperti pages.csv
-bool loadBlocks(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadBlocks(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
         CsvReader reader;
@@ -395,7 +395,7 @@ bool loadBlocks(Journal *journal, const char *path, xorCtx *ctx, char *error){
     }
 }
 
-bool loadLinks(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadLinks(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
     if(!openCsv(&reader, path, "links.csv", 2, ctx, error)){
         return false;
@@ -438,7 +438,7 @@ bool loadLinks(Journal *journal, const char *path, xorCtx *ctx, char *error){
     return success;
 }
 
-bool loadTags(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
     if(!openCsv(&reader, path, "tags.csv", 2, ctx, error)){
         return false;
@@ -476,7 +476,7 @@ bool loadTags(Journal *journal, const char *path, xorCtx *ctx, char *error){
     return success;
 }
 
-bool loadPageTags(Journal *journal, const char *path, xorCtx *ctx, char *error){
+bool loadPageTags(Journal *journal, const char *path, XorCtx *ctx, char *error){
     CsvReader reader;
     if(!openCsv(&reader, path, "page_tags.csv", 2, ctx, error)){
         return false;
@@ -564,7 +564,7 @@ static bool checkCounters(const Journal *journal, char *error){
     return true;
 }
 
-typedef bool (*CsvLoader)(Journal *journal, const char *path, xorCtx *ctx, char *error);
+typedef bool (*CsvLoader)(Journal *journal, const char *path, XorCtx *ctx, char *error);
 
 bool storageLoad(const char *folder, Journal *out, char error[STORAGE_ERROR_SIZE]) {
     static const char *const FILES[] = {"workspace.csv", "pages.csv", "blocks.csv", "links.csv", "tags.csv",
@@ -620,9 +620,19 @@ bool storageSave(const Journal *journal, const char *folder, char error[STORAGE_
             strCopy(error, STORAGE_ERROR_SIZE, "Gagal membuat folder.");
             return false;
         }
-    } 
-    
-    int n = snprintf(path, sizeof(path), "%s/workspace.csv", folder);
+    }
+
+    int n = snprintf(path, sizeof(path), "%s/workspace.csv.enc", folder);
+    if(n<0||(size_t)n >= sizeof(path)){
+        strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
+        return false;
+    }
+    if(stat(path, &info) == 0){
+        strCopy(error, STORAGE_ERROR_SIZE, "Folder berisi konfigurasi terenkripsi. Gunakan folder lain.");
+        return false;
+    }
+
+    n = snprintf(path, sizeof(path), "%s/workspace.csv", folder);
     if(n<0||(size_t)n >= sizeof(path)){
         strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
         return false;
@@ -751,7 +761,7 @@ bool storageLoadEncrypted(const char *folder, const char *key, Journal *out, cha
         strCopy(error, STORAGE_ERROR_SIZE, "memori tidak cukup.");
         return false;
     }
-    xorCtx ctx = {.key = key, .keyLength = strLength(key), .position = 0};
+    XorCtx ctx = {.key = key, .keyLength = strLength(key), .position = 0};
     bool success = true;
     for (size_t i = 0; success && i < sizeof(FILES) / sizeof(FILES[0]); i++) {
         char path[512];
@@ -810,7 +820,7 @@ bool storageSaveEncrypted(const Journal *journal, const char *folder, const char
         strCopy(error, STORAGE_ERROR_SIZE, "Path terlalu panjang.");
         return false;
     }
-    xorCtx ctx = {.key = key, .keyLength = strLength(key), .position = 0};
+    XorCtx ctx = {.key = key, .keyLength = strLength(key), .position = 0};
     FILE *file = fopen(path, "wb");
     if(file == NULL){
         strCopy(error, STORAGE_ERROR_SIZE, "Gagal membuka workspace.csv.enc");
@@ -819,7 +829,7 @@ bool storageSaveEncrypted(const Journal *journal, const char *folder, const char
     CsvWriter writer = {file, &ctx};
     if(!saveWorkspace(journal, &writer)){
         fclose(file);
-        strCopy(error, STORAGE_ERROR_SIZE, "Gagal menyimpan worksapce.csv.enc");
+        strCopy(error, STORAGE_ERROR_SIZE, "Gagal menyimpan workspace.csv.enc");
         return false;
    }
     fclose(file);
