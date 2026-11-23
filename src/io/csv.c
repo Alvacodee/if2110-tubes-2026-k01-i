@@ -88,3 +88,45 @@ CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
     }
     return CSV_READ_OK;
 }
+
+
+bool csvWriterPutByte(CsvWriter *writer, unsigned char data){
+    if(writer->cipher != NULL){
+        data = cipherXor(writer->cipher, data);
+    }
+    return fputc(data, writer->file) != EOF;
+}
+
+bool csvWriterWriteText(CsvWriter *writer, const char *text){
+    for(int i =0; text[i] != '\0'; i++){
+        if(!csvWriterPutByte(writer, (unsigned char)text[i])){
+            return false;
+        }
+    }
+    return true;
+}
+
+bool csvWriterWriteInt(CsvWriter *writer, int value){
+    char buffer[32];
+    int length = snprintf(buffer, sizeof(buffer), "%d", value);
+    if(length < 0 || length >= (int)sizeof(buffer)){
+        return false;
+    }
+    return csvWriterWriteText(writer, buffer);
+}
+bool csvWriterWriteField(CsvWriter *writer, const char *text){
+    if(!csvWriterPutByte(writer, '"')){
+        return false;
+    }
+    for(int i =0; text[i]!= '\0'; i++){
+        if(text[i] == '"'){
+            if(!csvWriterPutByte(writer, '"')){
+                return false;
+            }
+        }
+        if(!csvWriterPutByte(writer, (unsigned char)text[i])){
+            return false;
+        }
+    }
+    return csvWriterPutByte(writer, '"');
+}
