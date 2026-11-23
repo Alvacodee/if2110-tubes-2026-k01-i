@@ -97,6 +97,7 @@ Penjelasan lengkap ada di [drivers/README.md](drivers/README.md).
 │   ├── rusak-*/               # Data tidak valid untuk menguji LOAD
 │   ├── urutan-acak/           # Jurnal contoh dengan urutan baris acak
 │   └── terenkripsi/           # Jurnal contoh hasil SAVE_ENCRYPTED (B06)
+├── data/                      # Tujuan SAVE saat uji coba, misalnya data/jurnal (isinya tidak di-commit)
 └── doc/                       # Laporan IF2110_LaporanTB_K01-I.pdf
 ```
 
