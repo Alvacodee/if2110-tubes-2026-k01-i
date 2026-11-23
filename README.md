@@ -96,7 +96,8 @@ Penjelasan lengkap ada di [drivers/README.md](drivers/README.md).
 │   ├── jurnal/                # 3 halaman, 3 blok, 2 tag, 2 link
 │   ├── kosong/                # Jurnal kosong
 │   ├── rusak-*/               # Data tidak valid untuk menguji LOAD
-│   └── urutan-acak/           # Jurnal contoh dengan urutan baris acak
+│   ├── urutan-acak/           # Jurnal contoh dengan urutan baris acak
+│   └── terenkripsi/           # Jurnal contoh hasil SAVE_ENCRYPTED (B06)
 └── doc/                       # Laporan IF2110_LaporanTB_K01-I.pdf
 ```
 
@@ -145,9 +146,22 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 | B03  | Advanced Search                      | Selesai  | |
 | B04  | Undo/Redo Perubahan Blok             | Selesai  | |
 | B05  | Jalur Referensi Terpendek            | Selesai  | |
-| B06  | Data Security                        | Belum    | |
+| B06  | Data Security                        | Selesai  | Lihat bagian Data Security |
 | B07  | Kreativitas (TUI)                    | Selesai  | Lihat bagian Fitur Kreativitas |
 | B08  | Kreativitas (Fitur Interaktif)       | Belum    | |
+
+## Data Security (B06)
+
+`SAVE_ENCRYPTED;` dan `LOAD_ENCRYPTED;` meminta folder lalu kunci. Keenam file konfigurasi disimpan dengan akhiran `.enc` (misalnya `pages.csv.enc`), dan kunci tidak ikut disimpan.
+
+- **Algoritma**: XOR per byte dengan kunci berulang (*repeating-key XOR*). Byte ke-`i` sebuah file di-XOR dengan karakter kunci ke-`i mod panjang kunci`, dan posisi kunci diulang dari awal untuk setiap file. Karena `(x XOR k) XOR k = x`, operasi yang sama dipakai untuk enkripsi dan dekripsi.
+- **Penyimpanan**: isi CSV ditulis lewat `CsvWriter` (`io/csv`) yang mengenkripsi setiap byte sebelum `fputc`, sehingga format CSV sama persis dengan `SAVE` biasa.
+- **Pemuatan**: dekripsi dipasang sebagai decoder pada mesin karakter (`charMachineSetDecoder`), sehingga file didekripsi per karakter saat dibaca tanpa membuat file sementara. Setelah itu validasinya sama dengan `LOAD`.
+- **Folder terpisah**: `SAVE_ENCRYPTED` menolak folder yang berisi `workspace.csv`, dan `SAVE` menolak folder yang berisi `workspace.csv.enc`.
+- **Kunci salah**: hasil dekripsi tidak lolos validasi CSV, sehingga pemuatan gagal dan jurnal saat ini tetap dipakai.
+- **Batasan**: XOR berulang bukan enkripsi yang kuat. Algoritma ini cukup untuk mencegah file dibaca langsung, tetapi kunci yang merupakan pengulangan kunci asli (misalnya `abcabc` untuk `abc`) menghasilkan aliran kunci yang sama.
+
+Contoh: muat `sample-data/terenkripsi` dengan kunci `KunciFrod2026`.
 
 ## Fitur Kreativitas
 
@@ -170,5 +184,6 @@ B01 (Git Best Practice) menjadi tanggung jawab bersama.
 | `rusak-posisi` | Sama dengan `jurnal`, tetapi posisi blok P3 melompat dari 1 ke 3 | Gagal: posisi tidak berurutan |
 | `rusak-tag` | Sama dengan `jurnal`, tetapi P2 memakai tag T7 yang tidak ada | Gagal: tag tidak ditemukan |
 | `urutan-acak` | Isi sama dengan `jurnal`, tetapi baris CSV diacak | Berhasil, hasil sama dengan `jurnal` |
+| `terenkripsi` | Isi `jurnal` dalam bentuk `.enc`, dimuat dengan `LOAD_ENCRYPTED` dan kunci `KunciFrod2026` | Berhasil dengan kunci benar, gagal dengan kunci salah |
 
 Folder `rusak-*` dan `urutan-acak` dipakai sebagai Data Test 3 sampai 7 pada laporan.
