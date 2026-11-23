@@ -1,11 +1,8 @@
-# Contoh Makefile. Silakan sesuaikan dengan struktur program kalian.
-# Semua file .c di src/ dikompilasi; driver memiliki entry point terpisah.
-
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
 
 CC ?= cc
-CPPFLAGS += -Isrc -Isrc/adt -Isrc/fitur -Isrc/io
+CPPFLAGS += -Iheader
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -g
 LDLIBS += -lm
 

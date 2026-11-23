@@ -1,9 +1,14 @@
-#include <stdio.h>
+#include "core/journal.h"
+#include "fitur/cmd_system.h"
+#include "fitur/command.h"
 
 int main(void) {
-  puts("Tugas Besar IF2110 AP2 2026/2027");
-  puts("Template berhasil dikompilasi dan dijalankan.");
-  puts("Implementasikan inisialisasi, ADT, dan fitur sesuai spesifikasi.");
+    Journal journal;
+    if (!cmdSystemInit(&journal)) {
+        return 0;
+    }
 
-  return 0;
+    commandRunLoop(&journal);
+    journalDestroy(&journal);
+    return 0;
 }

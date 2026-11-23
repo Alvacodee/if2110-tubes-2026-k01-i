@@ -1,0 +1,15 @@
+#ifndef CORE_STATUS_H
+#define CORE_STATUS_H
+
+typedef enum {
+    STATUS_OK,
+    STATUS_NOT_FOUND,
+    STATUS_DUPLICATE,
+    STATUS_INVALID,
+    STATUS_OUT_OF_RANGE,
+    STATUS_CYCLE,
+    STATUS_NOT_ALLOWED,
+    STATUS_NO_MEMORY
+} Status;
+
+#endif

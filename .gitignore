@@ -10,3 +10,8 @@
 *~
 .DS_Store
 Thumbs.db
+
+# Hasil SAVE saat uji coba lokal (contoh di spesifikasi: data/jurnal).
+# Folder data/ tetap ada agar SAVE ke data/<nama> langsung bisa dipakai.
+/data/*
+!/data/.gitkeep

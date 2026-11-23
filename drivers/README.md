@@ -1,22 +1,28 @@
 # Driver ADT
 
-Letakkan program pengujian ADT di folder ini. Setiap driver memiliki `int main(void)` sendiri dan menguji operasi ADT yang dipilih, termasuk perubahan isi struktur dan kasus gagal yang relevan.
+Program pengujian untuk tiap ADT. Satu ADT satu driver, namanya `<adt>_driver.c`, dan punya `main` sendiri. Uji juga kasus gagalnya, bukan cuma kasus normal.
 
-Sebagai contoh, setelah membuat `drivers/list_driver.c`:
-
-```sh
-make driver DRIVER=drivers/list_driver.c
-./bin/drivers/list_driver
-```
-
-Atau kompilasi dan jalankan sekaligus:
+## Cara menjalankan
 
 ```sh
-make run-driver DRIVER=drivers/list_driver.c
+make run-driver DRIVER=drivers/<adt>_driver.c
+
+contoh: 
+make run-driver DRIVER=drivers/tree_driver.c
 ```
 
-Makefile menghubungkan driver dengan modul `.c` di `src/`, **kecuali `src/main.c`**, agar tidak ada dua entry point. Header dapat diakses dari root `src/`, misalnya `#include "adt/list.h"` untuk berkas `src/adt/list.h`.
+Kalau hanya mau kompilasi:
 
-Subfolder didukung: `drivers/tree/traversal_driver.c` menghasilkan `bin/drivers/tree/traversal_driver`. Jika suatu driver membutuhkan himpunan modul yang berbeda, sesuaikan Makefile dengan dependensinya.
+```sh
+make driver DRIVER=drivers/<adt>_driver.c
+./bin/drivers/`<adt>_driver`
 
-Template tidak menyertakan implementasi ADT atau driver yang sudah selesai. Rancang pengujian berdasarkan kontrak ADT kelompok kalian.
+contoh:
+make driver DRIVER=drivers/tree_driver.c
+./bin/drivers/tree_driver
+```
+
+## Catatan
+
+- Include header dari `header/`, misalnya `#include "adt/tree.h"`.
+- Driver ikut di-link dengan semua `.c` di `src/` kecuali `main.c`, jadi kalau ada modul lain yang error, driver juga gagal dibangun.
