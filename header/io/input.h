@@ -6,6 +6,9 @@
 #include "adt/id.h"
 #include "adt/mesin_kata.h"
 
+// Panjang maksimal satu masukan dan satu field CSV (revisi spesifikasi 23 Nov)
+#define TEXT_MAX_LENGTH 1024
+
 typedef enum {
     INPUT_OK,
     INPUT_EMPTY,

@@ -6,7 +6,9 @@
 
 #include "adt/mesin_karakter.h"
 
-#define WORD_CAPACITY 1024
+// Lebih besar dari batas teks agar spasi atau baris baru di sekitar masukan tidak memicu overflow
+// sebelum dipangkas. Batas panjang teks dicek oleh pemakai (lihat TEXT_MAX_LENGTH di io/input.h).
+#define WORD_CAPACITY 2048
 
 typedef struct {
     char text[WORD_CAPACITY];

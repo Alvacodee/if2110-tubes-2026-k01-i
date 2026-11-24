@@ -40,7 +40,7 @@ InputStatus inputReadText(const char *prompt, Word *out) {
     }
 
     wordTrim(out);
-    if (out->overflow) {
+    if (out->overflow || out->length > TEXT_MAX_LENGTH) {
         return INPUT_TOO_LONG;
     }
     if (out->length == 0) {
@@ -98,7 +98,7 @@ const char *inputStatusMessage(InputStatus status) {
         case INPUT_EMPTY:
             return "Masukan tidak boleh kosong.";
         case INPUT_TOO_LONG:
-            return "Masukan terlalu panjang.";
+            return "Masukan terlalu panjang (maksimal 1024 karakter).";
         case INPUT_INVALID:
             return "Format masukan tidak valid.";
         case INPUT_EOF:

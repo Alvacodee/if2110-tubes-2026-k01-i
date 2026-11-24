@@ -1,5 +1,6 @@
 
 #include "io/csv.h"
+#include "io/input.h"
 
 CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
     if(machine->eof){
@@ -74,7 +75,7 @@ CsvReadStatus csvRead(CharMachine *machine, CsvRecord *record){
                 charMachineAdv(machine);
             }
         }
-        if(record->fields[field].overflow){
+        if(record->fields[field].overflow || record->fields[field].length > TEXT_MAX_LENGTH){
             return CSV_READ_ERROR;
         }
     }
