@@ -142,7 +142,6 @@ typedef struct {
     const char *name;
 } CsvReader;
 
-// Nama kolom harus sama persis dengan header, misalnya "page_id,parent_id,title"
 static bool headerMatches(const CsvRecord *record, const char *header){
     int field = 0;
     int pos = 0;
@@ -170,13 +169,6 @@ static bool headerMatches(const CsvRecord *record, const char *header){
     }
 }
 
-// BOM UTF-8 (EF BB BF) dari editor seperti Excel dilewati
-static void skipBom(CharMachine *machine){
-    const char bom[] = {(char)0xEF, (char)0xBB, (char)0xBF};
-    for(int i = 0; i < 3 && !machine->eof && machine->current == bom[i]; i++){
-        charMachineAdv(machine);
-    }
-}
 
 static bool openCsv(CsvReader *reader, const char *path, const char *name, const char *header, XorCtx *ctx,
                     char *error){
@@ -193,7 +185,6 @@ static bool openCsv(CsvReader *reader, const char *path, const char *name, const
         charMachineSetDecoder(&reader->machine, decodeXor, ctx);
     }
     charMachineAdv(&reader->machine);
-    skipBom(&reader->machine);
     if(csvRead(&reader->machine, &reader->record) != CSV_READ_OK || !headerMatches(&reader->record, header)){
         if(ctx!=NULL){
             snprintf(error, STORAGE_ERROR_SIZE, "kunci dekripsi salah atau %s.enc tidak valid.", name);
@@ -267,7 +258,6 @@ bool loadWorkspace(Journal *journal, const char *path, XorCtx *ctx, char *error)
     return success;
 }
 
-// true kalau pageId muncul sebagai page_id di pages.csv
 static bool pagesFileHasId(const char *path, int pageId, XorCtx *ctx){
     char ignored[STORAGE_ERROR_SIZE];
     CsvReader reader;
@@ -283,7 +273,6 @@ static bool pagesFileHasId(const char *path, int pageId, XorCtx *ctx){
     return found;
 }
 
-// Baris boleh berurutan acak, jadi file dibaca berulang sampai semua parent tersedia
 bool loadPages(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
@@ -354,7 +343,7 @@ bool loadPages(Journal *journal, const char *path, XorCtx *ctx, char *error){
     }
 }
 
-// Blok disisipkan urut posisi per halaman, jadi file dibaca berulang seperti pages.csv
+
 bool loadBlocks(Journal *journal, const char *path, XorCtx *ctx, char *error){
     bool firstPass = true;
     while(true){
